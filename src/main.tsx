@@ -6,14 +6,6 @@ import { PrivacyPage } from "./pages/PrivacyPage.tsx";
 import { TermsPage } from "./pages/TermsPage.tsx";
 import "./index.css";
 
-// Mobile viewport height fix — accounts for browser chrome
-function setVh() {
-  document.documentElement.style.setProperty('--vh', `${window.innerHeight * 0.01}px`);
-}
-setVh();
-window.addEventListener('resize', setVh, { passive: true });
-window.addEventListener('orientationchange', () => setTimeout(setVh, 150));
-
 createRoot(document.getElementById("root")!).render(
   <BrowserRouter>
     <Routes>

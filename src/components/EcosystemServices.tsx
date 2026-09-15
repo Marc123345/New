@@ -1,13 +1,23 @@
-import { useState, useEffect, useRef, useMemo, useCallback, memo, type RefCallback } from 'react';
-import { motion, useInView } from 'motion/react';
+import { useState, useEffect, useRef, useMemo, useCallback, memo } from 'react';
+import { motion } from 'motion/react';
 import { PillarOverlay } from './island/PillarOverlay';
-import { PILLARS, DIGITAL_HOME } from '../constants/ecosystem';
+import { PILLARS } from '../constants/ecosystem';
+import { useIsMobile } from '../hooks/useIsMobile';
 
+const VIDEO_URL = 'https://ik.imagekit.io/qcvroy8xpd/Galaxy_Excosystem_Video_Generation.mp4?updatedAt=1771520317965';
 
-const VIDEO_URL = 'https://ik.imagekit.io/qcvroy8xpd/Galaxy_Excosystem_Video_Generation%20(2).mp4';
+const PLANET_IMAGES = [
+  { src: 'https://ik.imagekit.io/qcvroy8xpd/jupiter.jpg', size: 260, top: '5%', left: '68%', duration: 18, delay: 0 },
+  { src: 'https://ik.imagekit.io/qcvroy8xpd/saturn.jpg', size: 180, top: '60%', left: '78%', duration: 24, delay: 3 },
+  { src: 'https://ik.imagekit.io/qcvroy8xpd/neptune.jpg', size: 140, top: '15%', left: '-4%', duration: 20, delay: 1 },
+  { src: 'https://ik.imagekit.io/qcvroy8xpd/venus.jpg', size: 110, top: '72%', left: '3%', duration: 22, delay: 5 },
+  { src: 'https://ik.imagekit.io/qcvroy8xpd/mars.jpg', size: 90, top: '40%', left: '85%', duration: 16, delay: 2 },
+  { src: 'https://ik.imagekit.io/qcvroy8xpd/uranus.jpg', size: 120, top: '82%', left: '45%', duration: 28, delay: 4 },
+  { src: 'https://ik.imagekit.io/qcvroy8xpd/mercury.jpg', size: 70, top: '5%', left: '40%', duration: 14, delay: 6 },
+];
 
-const ORBIT_RADIUS = 240;
-const ORBIT_DURATION = 20000;
+const ORBIT_RADIUS = 220;
+const ORBIT_DURATION = 18000;
 
 interface OrbitNodeProps {
   item: typeof PILLARS[number];
@@ -22,70 +32,72 @@ const OrbitNode = memo(({ item, index, onSelect, containerRef }: OrbitNodeProps)
   return (
     <div
       ref={containerRef}
-      className="absolute z-30 pointer-events-auto"
+      className="absolute z-30"
       style={{ left: '50%', top: '50%', transform: 'translate(-50%, -50%)' }}
     >
       <button
         type="button"
         onClick={() => onSelect(index)}
-        className="group relative flex flex-col items-center gap-2 focus:outline-none cursor-pointer"
+        className="group relative flex flex-col items-center gap-1.5 focus:outline-none cursor-pointer"
         aria-label={`Select ${item.subtitle}`}
       >
         {/* Circle with number */}
         <div
-          className="relative z-10 w-16 h-16 rounded-full flex items-center justify-center transition-all duration-300 group-hover:scale-110 group-hover:shadow-[0_0_40px_rgba(164,108,252,0.5)]"
+          className="relative z-10 w-14 h-14 rounded-full backdrop-blur-md flex items-center justify-center transition-transform duration-300 group-hover:scale-110"
           style={{
-            background: 'linear-gradient(135deg, var(--color-primary), rgba(164,108,252,0.5))',
+            background: 'linear-gradient(135deg, var(--color-primary), rgba(164,108,252,0.4))',
             border: '2px solid var(--color-secondary)',
-            boxShadow: '0 0 30px rgba(164,108,252,0.3)',
+            boxShadow: '0 0 24px rgba(164,108,252,0.35), inset 0 0 12px rgba(164,108,252,0.15)',
           }}
         >
           <span style={{
             fontFamily: 'var(--font-stack-heading)',
-            fontSize: '1.25rem',
+            fontSize: '1.15rem',
             fontWeight: 900,
             color: '#ffffff',
+            letterSpacing: '-0.02em',
+            lineHeight: 1,
           }}>
             {label}
           </span>
         </div>
 
-        {/* Label card */}
+        {/* Always-visible tooltip */}
         <div
-          className="transition-all duration-300 group-hover:translate-y-1"
           style={{
-            background: 'rgba(41,30,86,0.92)',
-            border: '1px solid rgba(164,108,252,0.4)',
-            borderRadius: 4,
-            padding: '6px 14px',
+            background: 'rgba(41,30,86,0.95)',
+            border: '1px solid rgba(164,108,252,0.5)',
+            borderRadius: 2,
+            padding: '4px 10px',
             whiteSpace: 'nowrap',
-            backdropFilter: 'blur(12px)',
-            boxShadow: '0 4px 20px rgba(0,0,0,0.4)',
+            pointerEvents: 'none',
+            boxShadow: '0 0 12px rgba(164,108,252,0.15)',
           }}
         >
           <span style={{
             fontFamily: 'var(--font-stack-heading)',
-            fontSize: '0.6rem',
-            letterSpacing: '0.12em',
+            fontSize: '0.5rem',
+            letterSpacing: '0.15em',
             textTransform: 'uppercase',
             color: '#ffffff',
             display: 'block',
             textAlign: 'center',
-            fontWeight: 700,
           }}>
             {item.title}
           </span>
           <span style={{
             fontFamily: 'var(--font-stack-heading)',
-            fontSize: '0.5rem',
-            letterSpacing: '0.1em',
+            fontSize: '0.48rem',
+            letterSpacing: '0.14em',
             textTransform: 'uppercase',
-            color: 'var(--color-secondary)',
+            color: '#a46cfc',
             display: 'block',
             textAlign: 'center',
-            marginTop: 2,
+            marginTop: 3,
+            fontWeight: 700,
+            textShadow: '0 0 8px rgba(164,108,252,0.8)',
           }}>
-            Tap to explore
+            ✦ Click to explore
           </span>
         </div>
       </button>
@@ -97,68 +109,22 @@ const ORBIT_DIAMETER = ORBIT_RADIUS * 2;
 
 export function EcosystemServices() {
   const [selectedService, setSelectedService] = useState<number | null>(null);
-  const [digitalHomeOpen, setDigitalHomeOpen] = useState(false);
-  const handleIpadClick = useCallback(() => setDigitalHomeOpen(true), []);
-  const handleDigitalHomeClose = useCallback(() => setDigitalHomeOpen(false), []);
+  const isMobile = useIsMobile();
+  const visiblePlanets = useMemo(() => isMobile ? PLANET_IMAGES.slice(0, 3) : PLANET_IMAGES, [isMobile]);
 
-  const sectionRef = useRef<HTMLElement>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  // Pause the three infinite motion animations (CTA badge bob, iPad float,
-  // iPad screen glow orb) when the section is off-screen.
-  const sectionInView = useInView(sectionRef, { margin: "120px 0px" });
-
-  // Force video play — retry on visibility change and user interaction
-  useEffect(() => {
-    const v = videoRef.current;
-    if (!v) return;
-    v.muted = true;
-
-    const tryPlay = () => { v.play().catch(() => {}); };
-
-    // Play immediately
-    tryPlay();
-
-    // Retry on visibility change (tab switch, screen lock)
-    const onVisChange = () => { if (!document.hidden) tryPlay(); };
-    document.addEventListener('visibilitychange', onVisChange);
-
-    // Retry on first user interaction (iOS may need this)
-    const onInteract = () => { tryPlay(); window.removeEventListener('touchstart', onInteract); };
-    window.addEventListener('touchstart', onInteract, { passive: true });
-
-    return () => {
-      document.removeEventListener('visibilitychange', onVisChange);
-      window.removeEventListener('touchstart', onInteract);
-    };
-  }, []);
+  // Single RAF — updates orbit node positions via DOM (no React state updates per frame)
   const nodeRefs = useRef<(HTMLDivElement | null)[]>(new Array(PILLARS.length).fill(null));
   const orbitAngleRef = useRef(0);
   const lastTimeRef = useRef<number | null>(null);
   const rafRef = useRef(0);
-  const visibleRef = useRef(false);
 
   const nodeRefCallbacks = useMemo(
     () => PILLARS.map((_, i) => (el: HTMLDivElement | null) => { nodeRefs.current[i] = el; }),
     []
   );
 
-  // Pause orbit rAF when section is off-screen
-  useEffect(() => {
-    const el = sectionRef.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => { visibleRef.current = entry.isIntersecting; },
-      { threshold: 0.05 }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
   useEffect(() => {
     const tick = (now: number) => {
-      rafRef.current = requestAnimationFrame(tick);
-      if (!visibleRef.current) { lastTimeRef.current = null; return; }
-
       if (lastTimeRef.current !== null) {
         orbitAngleRef.current += ((now - lastTimeRef.current) / ORBIT_DURATION) * 2 * Math.PI;
       }
@@ -173,6 +139,8 @@ export function EcosystemServices() {
         const y = Math.sin(a) * ORBIT_RADIUS;
         el.style.transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px))`;
       });
+
+      rafRef.current = requestAnimationFrame(tick);
     };
     rafRef.current = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafRef.current);
@@ -183,259 +151,302 @@ export function EcosystemServices() {
 
   return (
     <section
-      ref={sectionRef}
-      className="relative w-full flex flex-col items-center justify-center overflow-hidden"
-      style={{
-        background: 'linear-gradient(160deg, #0e0820 0%, var(--color-primary) 40%, #120a2a 70%, #0a0612 100%)',
-        paddingTop: 'clamp(80px, 12vh, 140px)',
-        paddingBottom: 'clamp(60px, 8vh, 100px)',
-      }}
+      id="ecosystem"
+      className="relative w-full min-h-screen flex flex-col items-center justify-center overflow-hidden py-20 sm:py-28"
+      style={{ background: 'linear-gradient(160deg, #0e0820 0%, var(--color-primary) 40%, #120a2a 70%, #0a0612 100%)' }}
     >
-      {/* Background Video */}
+      {/* Background Layer */}
       <div className="absolute inset-0 pointer-events-none z-0">
-        <video
-          ref={videoRef}
-          autoPlay
-          muted
-          loop
-          playsInline
-          // @ts-ignore — needed for older iOS
-          webkit-playsinline=""
-          preload="auto"
-          src={VIDEO_URL}
-          className="w-full h-full object-cover opacity-30"
-          style={{ filter: 'brightness(0.6) contrast(1.1)' }}
-        />
-        <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, rgba(10,6,18,0.95) 0%, rgba(10,6,18,0.6) 40%, rgba(10,6,18,0.95) 100%)' }} />
-      </div>
+        {!isMobile && (
+          <video
+            autoPlay
+            muted
+            loop
+            playsInline
+            className="w-full h-full object-cover opacity-40"
+            style={{ filter: 'brightness(0.7) contrast(1.05)' }}
+          >
+            <source src={VIDEO_URL} type="video/mp4" />
+          </video>
+        )}
 
-      {/* ── HEADER ── */}
-      <div className="relative z-10 w-full text-center px-5 sm:px-8 mb-12 sm:mb-16">
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 1 }}
-          className="flex flex-col items-center"
-        >
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-8 h-[1px]" style={{ background: 'var(--color-secondary)' }} />
-            <span style={{
-              fontFamily: 'var(--font-stack-heading)',
-              fontSize: '0.65rem',
-              letterSpacing: '0.3em',
-              textTransform: 'uppercase',
-              color: 'var(--color-secondary)',
-              fontWeight: 700,
-            }}>
-              Our Framework
-            </span>
-            <div className="w-8 h-[1px]" style={{ background: 'var(--color-secondary)' }} />
-          </div>
-
-          <h2
-            className="leading-[0.9] tracking-tighter uppercase mb-8"
+        {visiblePlanets.map((planet, i) => (
+          <motion.div
+            key={i}
+            className="absolute rounded-full overflow-hidden"
             style={{
-              fontFamily: 'var(--font-stack-heading)',
-              fontSize: 'clamp(2.5rem, 8vw, 8rem)',
-              fontWeight: 900,
-              color: 'transparent',
-              WebkitTextStroke: '1.5px rgba(255,255,255,0.85)',
+              width: planet.size,
+              height: planet.size,
+              top: planet.top,
+              left: planet.left,
+              opacity: 0.55,
+              filter: 'blur(0.5px)',
+            }}
+            animate={{ y: [0, -18, 0], rotate: [0, 360] }}
+            transition={{
+              y: { duration: planet.duration, repeat: Infinity, ease: 'easeInOut', delay: planet.delay },
+              rotate: { duration: planet.duration * 3, repeat: Infinity, ease: 'linear', delay: planet.delay },
             }}
           >
-            The 3-Pillar<br />
-            <span style={{ WebkitTextStroke: '1.5px var(--color-secondary)' }}>
-              Ecosystem.
+            <img
+              src={planet.src}
+              alt=""
+              className="w-full h-full object-cover rounded-full"
+            />
+            <div
+              className="absolute inset-0 rounded-full"
+              style={{
+                background: 'radial-gradient(circle at 35% 35%, rgba(255,255,255,0.08) 0%, transparent 60%)',
+                boxShadow: 'inset -4px -4px 16px rgba(0,0,0,0.6)',
+              }}
+            />
+          </motion.div>
+        ))}
+
+        <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/70 to-black/50" />
+      </div>
+
+      {/* Typography Content */}
+      <div className="relative z-10 w-full text-center pointer-events-none select-none px-5 sm:px-8">
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 1.2 }}
+          className="flex flex-col items-center"
+        >
+          <motion.div
+            initial={{ opacity: 0, x: -16 }}
+            whileInView={{ opacity: 1, x: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.5, delay: 0.1 }}
+            style={{
+              display: 'inline-block',
+              marginBottom: '10px',
+              padding: '6px 16px',
+              border: '2px solid var(--color-secondary)',
+              boxShadow: '4px 4px 0 var(--color-secondary)',
+            }}
+          >
+            <span
+              style={{
+                fontSize: '0.68rem',
+                letterSpacing: '0.3em',
+                textTransform: 'uppercase',
+                fontFamily: 'var(--font-stack-heading)',
+                color: 'var(--color-secondary)',
+              }}
+            >
+              Services
+            </span>
+          </motion.div>
+          <h2
+            className="leading-tight sm:leading-[0.9] tracking-tighter uppercase mb-6 sm:mb-8"
+            style={{
+              fontFamily: 'var(--font-stack-heading)',
+              fontSize: 'clamp(2rem, 8vw, 9rem)',
+              textShadow: '0 20px 40px rgba(41,30,86,0.6)',
+              color: 'transparent',
+              WebkitTextStroke: '1.5px #ffffff',
+            }}
+          >
+            The 3-Pillar <br className="hidden sm:block" />
+            <span
+              style={{
+                color: 'transparent',
+                WebkitTextStroke: '1.5px var(--color-secondary)',
+              }}
+            >
+              Social Media Ecosystem.
             </span>
           </h2>
-
           <p
-            className="text-sm sm:text-base md:text-lg max-w-2xl mx-auto mb-3"
-            style={{ color: 'rgba(209,213,219,0.85)', lineHeight: 1.7, fontFamily: 'var(--font-stack-body)', fontWeight: 600 }}
+            className="text-sm sm:text-base md:text-lg max-w-2xl mx-auto mb-4"
+            style={{ color: 'rgba(209,213,219,0.9)', lineHeight: 1.7, fontFamily: 'var(--font-stack-body)', fontWeight: 600 }}
           >
             Built for real connection. Designed for measurable growth.
           </p>
-
+          <p
+            className="text-sm sm:text-base max-w-2xl mx-auto mb-3"
+            style={{ color: 'rgba(209,213,219,0.65)', lineHeight: 1.8, fontFamily: 'var(--font-stack-body)' }}
+          >
+            We don't see social media as a channel, we see it as a living ecosystem. One that, when structured strategically, turns visibility into trust, and trust into action.
+          </p>
+          <p
+            className="text-sm sm:text-base max-w-2xl mx-auto mb-10 sm:mb-14"
+            style={{ color: 'rgba(209,213,219,0.65)', lineHeight: 1.8, fontFamily: 'var(--font-stack-body)' }}
+          >
+            That's why we built the 3-Pillar Social Media Ecosystem — a framework designed to humanize your brand across three key layers: your company, your leadership, and your people.
+          </p>
         </motion.div>
       </div>
 
-      {/* ── CTA BADGE ── */}
-      <motion.div
-        className="relative z-10 mb-6 sm:mb-8"
-        animate={sectionInView ? { y: [0, -4, 0] } : { y: 0 }}
-        transition={sectionInView ? { duration: 2.5, repeat: Infinity, ease: 'easeInOut' } : { duration: 0 }}
-      >
-        <span style={{
-          display: 'inline-flex', alignItems: 'center', gap: 10,
+      <motion.p
+        className="relative z-10 mb-4 sm:mb-6 text-center"
+        style={{
           fontFamily: 'var(--font-stack-heading)',
-          fontSize: '0.6rem', letterSpacing: '0.25em', textTransform: 'uppercase',
-          color: 'var(--color-secondary)',
-          padding: '8px 20px',
-          border: '1px solid rgba(164,108,252,0.4)',
-          background: 'rgba(41,30,86,0.3)',
-          backdropFilter: 'blur(8px)',
-        }}>
-          ↗ Tap a pillar to explore
-        </span>
-      </motion.div>
-
-      {/* ── ORBIT SYSTEM ── */}
-      <div
-        className="relative z-20 flex items-center justify-center scale-[0.7] sm:scale-[0.78] md:scale-90 lg:scale-100 transition-transform duration-500"
-        style={{ width: ORBIT_DIAMETER + 140, height: ORBIT_DIAMETER + 140, marginTop: '-20px', marginBottom: '-20px' }}
+          fontSize: '0.7rem',
+          letterSpacing: '0.2em',
+          textTransform: 'uppercase',
+          color: '#ffffff',
+        }}
+        animate={{ opacity: [0.7, 1, 0.7] }}
+        transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
       >
-        <div className="relative flex items-center justify-center" style={{ width: ORBIT_DIAMETER + 140, height: ORBIT_DIAMETER + 140 }}>
-          {/* Orbit rings */}
+        Tap a pillar to explore
+      </motion.p>
+
+      {/* Orbit Interaction Area */}
+      {/* ADDED: scale classes for perfect mobile view! */}
+      <div
+        className="relative z-20 flex items-center justify-center scale-[0.6] sm:scale-75 md:scale-100 transition-transform duration-500"
+        style={{ width: ORBIT_DIAMETER + 120, height: ORBIT_DIAMETER + 120 }}
+      >
+        <div
+          className="relative flex items-center justify-center"
+          style={{ width: ORBIT_DIAMETER + 120, height: ORBIT_DIAMETER + 120 }}
+        >
+          {/* Orbit Ring */}
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <div className="absolute rounded-full" style={{
-              width: ORBIT_DIAMETER, height: ORBIT_DIAMETER,
-              border: '1px solid rgba(164,108,252,0.15)',
-              boxShadow: '0 0 60px rgba(164,108,252,0.04)',
-            }} />
-            <div className="absolute rounded-full" style={{
-              width: ORBIT_DIAMETER - 40, height: ORBIT_DIAMETER - 40,
-              border: '1px dashed rgba(164,108,252,0.08)',
-            }} />
+            <div
+              className="absolute rounded-full"
+              style={{
+                width: ORBIT_DIAMETER,
+                height: ORBIT_DIAMETER,
+                border: '1px solid rgba(164,108,252,0.2)',
+                boxShadow: '0 0 40px rgba(164,108,252,0.06)',
+              }}
+            />
           </div>
 
-          {/* Center: Purple iPad — click opens the laptop showcase */}
-          <div className="absolute inset-0 flex items-center justify-center z-40 pointer-events-none">
+          {/* Center: CSS Laptop Mockup */}
+          <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none">
             <motion.div
-              animate={sectionInView ? { y: [0, -12, 0] } : { y: 0 }}
-              transition={sectionInView ? { duration: 4.5, repeat: Infinity, ease: 'easeInOut' } : { duration: 0 }}
-              style={{ filter: 'drop-shadow(0 30px 60px rgba(0,0,0,0.8)) drop-shadow(0 0 50px rgba(164,108,252,0.35))' }}
+              animate={{ y: [0, -14, 0] }}
+              transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
+              style={{ filter: 'drop-shadow(0 24px 48px rgba(0,0,0,0.8)) drop-shadow(0 0 40px rgba(164,108,252,0.4))', userSelect: 'none' }}
             >
-              <button
-                type="button"
-                aria-label="Explore Website & Content Hub showcase"
-                onClick={handleIpadClick}
-                style={{
-                  width: 200,
-                  height: 270,
-                  background: 'linear-gradient(160deg, #1a1030, #0d0820)',
-                  borderRadius: 16,
-                  border: '2px solid rgba(164,108,252,0.5)',
-                  padding: '14px 10px',
-                  position: 'relative',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  cursor: 'pointer',
-                  pointerEvents: 'auto',
-                  transition: 'transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease',
-                  outline: 'none',
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.transform = 'scale(1.04)';
-                  e.currentTarget.style.borderColor = 'rgba(164,108,252,0.9)';
-                  e.currentTarget.style.boxShadow = '0 0 60px rgba(164,108,252,0.5)';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.transform = 'scale(1)';
-                  e.currentTarget.style.borderColor = 'rgba(164,108,252,0.5)';
-                  e.currentTarget.style.boxShadow = 'none';
-                }}
-              >
-                {/* Camera dot */}
+              {/* Lid / Screen */}
+              <div style={{
+                width: 220,
+                background: 'linear-gradient(160deg, #1a1030 0%, #0d0820 100%)',
+                borderRadius: '10px 10px 2px 2px',
+                border: '2px solid rgba(164,108,252,0.55)',
+                padding: '8px 8px 6px 8px',
+                boxShadow: '0 0 0 1px rgba(255,255,255,0.06), inset 0 1px 0 rgba(255,255,255,0.08)',
+                position: 'relative',
+              }}>
+                {/* Screen image */}
                 <div style={{
-                  position: 'absolute', top: 6, left: '50%', transform: 'translateX(-50%)',
-                  width: 4, height: 4, borderRadius: '50%',
-                  background: 'var(--color-secondary)', boxShadow: '0 0 8px var(--color-secondary)',
-                }} />
-                {/* Screen */}
-                <div style={{
-                  flex: 1, width: '100%', borderRadius: 8, overflow: 'hidden',
-                  background: 'linear-gradient(165deg, #0a0618 0%, #14092a 50%, #0a0618 100%)',
-                  border: '1px solid rgba(164,108,252,0.25)',
-                  boxShadow: '0 0 24px rgba(164,108,252,0.2) inset',
-                  display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-                  gap: 10, padding: '12px 10px',
-                  position: 'relative',
+                  background: '#050310',
+                  borderRadius: 4,
+                  overflow: 'hidden',
+                  border: '1px solid rgba(164,108,252,0.3)',
+                  boxShadow: '0 0 20px rgba(164,108,252,0.25) inset',
                 }}>
-                  {/* Animated glow orb behind the text */}
-                  <motion.div
-                    animate={sectionInView ? { opacity: [0.55, 1, 0.55], scale: [0.9, 1.1, 0.9] } : { opacity: 0.7, scale: 1 }}
-                    transition={sectionInView ? { duration: 2.4, repeat: Infinity, ease: 'easeInOut' } : { duration: 0 }}
-                    style={{
-                      position: 'absolute', top: '18%', left: '50%',
-                      width: 44, height: 44, borderRadius: '50%',
-                      marginLeft: -22,
-                      background: 'radial-gradient(circle, rgba(164,108,252,0.65) 0%, rgba(164,108,252,0.1) 55%, transparent 75%)',
-                      filter: 'blur(6px)',
-                    }}
+                  <img
+                    src="https://ik.imagekit.io/qcvroy8xpd/unnamed%20(2)%201.png?updatedAt=1773188163565"
+                    alt="H2H"
+                    draggable={false}
+                    style={{ width: '100%', height: 'auto', display: 'block' }}
                   />
-
-                  {/* Icon */}
-                  <div style={{
-                    position: 'relative',
-                    width: 30, height: 30, borderRadius: '50%',
-                    background: 'linear-gradient(135deg, var(--color-primary), var(--color-secondary))',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    boxShadow: '0 0 16px rgba(164,108,252,0.5)',
-                    zIndex: 1,
-                  }}>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <circle cx="12" cy="12" r="10" />
-                      <line x1="2" y1="12" x2="22" y2="12" />
-                      <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-                    </svg>
-                  </div>
-
-                  {/* Title */}
-                  <div style={{
-                    position: 'relative',
-                    textAlign: 'center',
-                    zIndex: 1,
-                    fontFamily: 'var(--font-stack-heading)',
-                    fontSize: 8,
-                    fontWeight: 900,
-                    letterSpacing: '0.08em',
-                    textTransform: 'uppercase',
-                    color: '#ffffff',
-                    lineHeight: 1.2,
-                    textShadow: '0 0 10px rgba(164,108,252,0.5)',
-                    marginTop: 2,
-                  }}>
-                    Website /<br />Digital Content Hub
-                  </div>
-
-                  {/* Click to explore pill */}
-                  <div style={{
-                    position: 'relative',
-                    zIndex: 1,
-                    fontFamily: 'var(--font-stack-heading)',
-                    fontSize: 6,
-                    fontWeight: 700,
-                    letterSpacing: '0.25em',
-                    textTransform: 'uppercase',
-                    color: 'var(--color-secondary)',
-                    padding: '3px 8px',
-                    border: '1px solid rgba(164,108,252,0.5)',
-                    borderRadius: 999,
-                    background: 'rgba(164,108,252,0.08)',
-                    marginTop: 4,
-                  }}>
-                    Click to explore
-                  </div>
                 </div>
-              </button>
+                {/* Screen glow overlay */}
+                <div style={{
+                  position: 'absolute', inset: 0, borderRadius: '10px 10px 2px 2px',
+                  background: 'linear-gradient(135deg, rgba(164,108,252,0.06) 0%, transparent 50%)',
+                  pointerEvents: 'none',
+                }} />
+                {/* Webcam dot */}
+                <div style={{
+                  position: 'absolute', top: 3, left: '50%', transform: 'translateX(-50%)',
+                  width: 4, height: 4, borderRadius: '50%',
+                  background: 'rgba(164,108,252,0.5)',
+                  boxShadow: '0 0 6px rgba(164,108,252,0.8)',
+                }} />
+              </div>
+
+              {/* Hinge strip */}
+              <div style={{
+                width: 220,
+                height: 5,
+                background: 'linear-gradient(to bottom, rgba(164,108,252,0.4), rgba(80,40,140,0.6))',
+                borderLeft: '2px solid rgba(164,108,252,0.4)',
+                borderRight: '2px solid rgba(164,108,252,0.4)',
+              }} />
+
+              {/* Base / Keyboard */}
+              <div style={{
+                width: 236,
+                marginLeft: -8,
+                height: 24,
+                background: 'linear-gradient(to bottom, #1c1035, #110c28)',
+                border: '2px solid rgba(164,108,252,0.45)',
+                borderTop: 'none',
+                borderRadius: '0 0 8px 8px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                boxShadow: '0 8px 24px rgba(0,0,0,0.6)',
+              }}>
+                {/* Trackpad */}
+                <div style={{
+                  width: 56,
+                  height: 12,
+                  background: 'rgba(164,108,252,0.08)',
+                  border: '1px solid rgba(164,108,252,0.25)',
+                  borderRadius: 3,
+                }} />
+              </div>
             </motion.div>
           </div>
 
-          {/* Orbiting Nodes — wrapper is click-through so the iPad button
-              behind it stays reachable. Individual orbit nodes re-enable
-              pointer events on themselves. */}
-          <div className="absolute inset-0 z-30 pointer-events-none">
+          {/* Orbiting Nodes */}
+          <div className="absolute inset-0 z-30">
             {PILLARS.map((pillar, i) => (
-              <OrbitNode key={i} item={pillar} index={i} onSelect={handleSelect} containerRef={nodeRefCallbacks[i]} />
+              <OrbitNode
+                key={i}
+                item={pillar}
+                index={i}
+                onSelect={handleSelect}
+                containerRef={nodeRefCallbacks[i]}
+              />
             ))}
           </div>
         </div>
       </div>
 
-      <PillarOverlay pillarIndex={selectedService} onClose={handleClose} onNavigate={handleSelect} />
-      <PillarOverlay pillarIndex={null} onClose={handleDigitalHomeClose} onNavigate={() => {}} standalone={digitalHomeOpen ? DIGITAL_HOME : null} />
+      <PillarOverlay
+        pillarIndex={selectedService}
+        onClose={handleClose}
+        onNavigate={handleSelect}
+      />
 
+      {/* Why the 3-Pillar System Works */}
+      <motion.div
+        className="relative z-10 w-full text-center px-5 sm:px-8 mt-8 sm:mt-10 pb-4"
+        initial={{ opacity: 0, y: 24 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: '-60px' }}
+        transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+      >
+        <div
+          className="mx-auto"
+          style={{ maxWidth: '680px', borderTop: '1px solid rgba(164,108,252,0.2)', paddingTop: '2.5rem' }}
+        >
+          <p
+            className="text-[0.6rem] sm:text-xs uppercase tracking-[0.3em] font-bold mb-4"
+            style={{ color: 'rgba(164,108,252,0.7)', fontFamily: 'var(--font-stack-heading)' }}
+          >
+            Why the 3-Pillar System Works
+          </p>
+          <p
+            className="text-sm sm:text-base md:text-lg"
+            style={{ color: 'rgba(209,213,219,0.6)', lineHeight: 1.8, fontFamily: 'var(--font-stack-body)' }}
+          >
+            This living ecosystem is designed to strengthen brand presence, build executive visibility, empower employees to share the company narrative, and drive real business results. By activating all three pillars, you create a brand that speaks with one voice — powered by many humans.
+          </p>
+        </div>
+      </motion.div>
     </section>
   );
 }

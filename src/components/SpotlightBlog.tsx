@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { ArrowUpRight, Clock, Calendar, User } from "lucide-react";
 import { SpotlightBlogModal } from "./SpotlightBlogModal";
@@ -8,7 +8,6 @@ export interface SpotlightBlogPost {
   title: string;
   excerpt: string;
   content?: string;
-  sections?: { heading: string; content: string }[];
   author: string;
   date: string;
   readTime: string;
@@ -42,13 +41,12 @@ function FeaturedHeroCard({ post, onClick }: { post: SpotlightBlogPost; onClick:
           display: "grid",
           gridTemplateColumns: "1fr 1fr",
           minHeight: "auto",
-          border: "2px solid #1a1a2e",
-          borderRadius: 16,
+          border: "2px solid var(--color-text-dark)",
           boxShadow: hovered ? "var(--shadow-geometric-hover)" : "var(--shadow-geometric)",
           transform: hovered ? "translate(-3px,-3px)" : "translate(0,0)",
           transition: "box-shadow 0.3s ease, transform 0.3s ease",
           overflow: "hidden",
-          background: "#ffffff",
+          background: "var(--color-background-light)",
         }}
         className="featured-hero-grid"
       >
@@ -87,10 +85,9 @@ function FeaturedHeroCard({ post, onClick }: { post: SpotlightBlogPost; onClick:
                 letterSpacing: "0.2em",
                 textTransform: "uppercase",
                 fontFamily: "var(--font-stack-heading)",
-                borderRadius: 8,
-                background: "#a46cfc",
+                background: "var(--color-primary)",
                 color: "#ffffff",
-                border: "1px solid rgba(164,108,252,0.4)",
+                border: "1px solid var(--color-text-dark)",
               }}
             >
               Featured
@@ -130,7 +127,7 @@ function FeaturedHeroCard({ post, onClick }: { post: SpotlightBlogPost; onClick:
               fontSize: "0.7rem",
               letterSpacing: "0.15em",
               textTransform: "uppercase",
-              color: "rgba(26,26,46,0.55)",
+              opacity: 0.65,
               fontFamily: "var(--font-stack-heading)",
             }}>
               <span style={{ display: "flex", alignItems: "center", gap: "5px" }}>
@@ -147,7 +144,7 @@ function FeaturedHeroCard({ post, onClick }: { post: SpotlightBlogPost; onClick:
                 fontSize: "clamp(1.6rem, 2.8vw, 2.4rem)",
                 fontWeight: 800,
                 lineHeight: 1.1,
-                color: "#1a1a2e",
+                color: "var(--color-text-dark)",
                 fontFamily: "var(--font-stack-heading)",
                 marginBottom: "20px",
                 letterSpacing: "-0.02em",
@@ -161,7 +158,7 @@ function FeaturedHeroCard({ post, onClick }: { post: SpotlightBlogPost; onClick:
             <p style={{
               fontSize: "clamp(0.875rem, 1.1vw, 1rem)",
               lineHeight: 1.7,
-              color: "rgba(26,26,46,0.75)",
+              opacity: 0.8,
               fontFamily: "var(--font-stack-body)",
               marginBottom: "32px",
             }}>
@@ -176,7 +173,7 @@ function FeaturedHeroCard({ post, onClick }: { post: SpotlightBlogPost; onClick:
               gap: "10px",
               marginBottom: "28px",
               paddingTop: "20px",
-              borderTop: "1px solid rgba(26,26,46,0.12)",
+              borderTop: "1px solid rgba(232,226,255,0.12)",
             }}>
               <div style={{
                 width: "32px", height: "32px",
@@ -198,7 +195,7 @@ function FeaturedHeroCard({ post, onClick }: { post: SpotlightBlogPost; onClick:
                   fontSize: "0.75rem",
                   fontWeight: 700,
                   fontFamily: "var(--font-stack-heading)",
-                  color: "#1a1a2e",
+                  color: "var(--color-text-dark)",
                   letterSpacing: "0.05em",
                 }}>
                   {post.author}
@@ -206,7 +203,28 @@ function FeaturedHeroCard({ post, onClick }: { post: SpotlightBlogPost; onClick:
               </div>
             </div>
 
-{/* Button removed per feedback */}
+            <button
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "8px",
+                padding: "14px 24px",
+                fontSize: "0.7rem",
+                letterSpacing: "0.15em",
+                textTransform: "uppercase",
+                fontFamily: "var(--font-stack-heading)",
+                fontWeight: 700,
+                border: "2px solid var(--color-text-dark)",
+                background: hovered ? "var(--color-primary)" : "transparent",
+                color: hovered ? "#ffffff" : "var(--color-text-dark)",
+                cursor: "pointer",
+                transition: "background 0.25s ease, color 0.25s ease",
+                boxShadow: "var(--shadow-button)",
+              }}
+            >
+              Read Article
+              <ArrowUpRight size={14} />
+            </button>
           </div>
         </div>
       </div>
@@ -216,21 +234,32 @@ function FeaturedHeroCard({ post, onClick }: { post: SpotlightBlogPost; onClick:
 
 export function SpotlightBlog({ posts, hideHeader = false }: SpotlightBlogProps) {
   const [selectedPost, setSelectedPost] = useState<number | null>(null);
+  const [activeCategory, setActiveCategory] = useState("All");
+
+  const categories = useMemo(
+    () => ["All", ...new Set(posts.map((p) => p.category))],
+    [posts]
+  );
+
+  const filtered =
+    activeCategory === "All"
+      ? posts
+      : posts.filter((p) => p.category === activeCategory);
 
   const openPost = (post: SpotlightBlogPost) => {
     const idx = posts.indexOf(post);
     setSelectedPost(idx >= 0 ? idx : 0);
   };
 
-  const featuredPost = posts[0];
-  const secondaryPosts = posts.slice(1, 3);
-  const gridPosts = posts.slice(3);
+  const featuredPost = filtered[0];
+  const secondaryPosts = filtered.slice(1, 3);
+  const gridPosts = filtered.slice(3);
 
   return (
     <section
       className="relative"
       style={{
-        background: "var(--color-primary)",
+        background: "var(--color-background-light)",
         paddingTop: "clamp(60px, 8vw, 100px)",
         paddingBottom: "clamp(80px, 8vw, 120px)",
         overflow: "clip",
@@ -246,30 +275,88 @@ export function SpotlightBlog({ posts, hideHeader = false }: SpotlightBlogProps)
           viewport={{ once: true }}
           transition={{ duration: 0.5 }}
         >
-          {!hideHeader && (
-            <div>
-              <h2
-                style={{
-                  fontSize: "clamp(2.4rem, 5vw, 4rem)",
-                  fontWeight: 900,
-                  fontFamily: "var(--font-stack-heading)",
-                  color: "#ffffff",
-                  lineHeight: 1,
-                  letterSpacing: "-0.03em",
-                  margin: 0,
-                }}
-              >
-                Latest{" "}
-                <span style={{ fontStyle: "italic", fontWeight: 400 }}>Insights</span>
-              </h2>
+          <div style={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "flex-end",
+            justifyContent: "space-between",
+            gap: "24px",
+          }}>
+            {!hideHeader && (
+              <div>
+                <motion.div
+                  style={{
+                    display: "inline-block",
+                    marginBottom: "10px",
+                    padding: "6px 16px",
+                    border: "2px solid var(--color-secondary)",
+                    boxShadow: "4px 4px 0 var(--color-secondary)",
+                  }}
+                  initial={{ opacity: 0, x: -16 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.5, delay: 0.1 }}
+                >
+                  <span
+                    style={{
+                      fontSize: "0.68rem",
+                      letterSpacing: "0.3em",
+                      textTransform: "uppercase",
+                      fontFamily: "var(--font-stack-heading)",
+                      color: "var(--color-secondary)",
+                    }}
+                  >
+                    Journal
+                  </span>
+                </motion.div>
+                <h2
+                  style={{
+                    fontSize: "clamp(2.4rem, 5vw, 4rem)",
+                    fontWeight: 900,
+                    fontFamily: "var(--font-stack-heading)",
+                    color: "var(--color-text-dark)",
+                    lineHeight: 1,
+                    letterSpacing: "-0.03em",
+                    margin: 0,
+                  }}
+                >
+                  Latest{" "}
+                  <span style={{ fontStyle: "italic", fontWeight: 400 }}>Insights</span>
+                </h2>
+              </div>
+            )}
+
+            {/* Category filters */}
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+              {categories.map((cat) => (
+                <button
+                  key={cat}
+                  onClick={() => setActiveCategory(cat)}
+                  style={{
+                    padding: "6px 12px",
+                    fontSize: "0.6rem",
+                    letterSpacing: "0.15em",
+                    textTransform: "uppercase",
+                    fontFamily: "var(--font-stack-heading)",
+                    border: "1.5px solid var(--color-text-dark)",
+                    background: activeCategory === cat ? "var(--color-primary)" : "transparent",
+                    color: activeCategory === cat ? "#ffffff" : "var(--color-text-dark)",
+                    cursor: "pointer",
+                    transition: "background 0.2s, color 0.2s",
+                    boxShadow: activeCategory === cat ? "var(--shadow-button)" : "none",
+                  }}
+                >
+                  {cat}
+                </button>
+              ))}
             </div>
-          )}
+          </div>
 
           <motion.div
             style={{
               marginTop: "28px",
               height: "2px",
-              background: "#1a1a2e",
+              background: "var(--color-text-dark)",
               transformOrigin: "left",
             }}
             initial={{ scaleX: 0 }}
@@ -280,8 +367,37 @@ export function SpotlightBlog({ posts, hideHeader = false }: SpotlightBlogProps)
         </motion.div>
 
         <AnimatePresence mode="wait">
-          {posts.length > 0 && (
-            <motion.div key="posts" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>
+          {filtered.length === 0 ? (
+            <motion.div
+              key="empty"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              style={{ textAlign: "center", padding: "80px 0" }}
+            >
+              <p style={{ opacity: 0.75, marginBottom: "24px", fontFamily: "var(--font-stack-body)" }}>
+                No articles in this category.
+              </p>
+              <button
+                onClick={() => setActiveCategory("All")}
+                style={{
+                  padding: "12px 24px",
+                  fontSize: "0.7rem",
+                  letterSpacing: "0.15em",
+                  textTransform: "uppercase",
+                  fontFamily: "var(--font-stack-heading)",
+                  background: "var(--color-primary)",
+                  color: "#ffffff",
+                  border: "2px solid var(--color-text-dark)",
+                  cursor: "pointer",
+                  boxShadow: "var(--shadow-button)",
+                }}
+              >
+                Show All
+              </button>
+            </motion.div>
+          ) : (
+            <motion.div key={activeCategory} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>
 
               {/* Featured hero */}
               {featuredPost && (
@@ -348,7 +464,7 @@ export function SpotlightBlog({ posts, hideHeader = false }: SpotlightBlogProps)
           }
           .featured-hero-content {
             border-left: none !important;
-            border-top: 2px solid #1a1a2e !important;
+            border-top: 2px solid var(--color-text-dark) !important;
             padding: 20px !important;
           }
           .secondary-posts-grid {
@@ -383,11 +499,11 @@ function SecondaryCard({ post, index, onClick }: { post: SpotlightBlogPost; inde
       className="group cursor-pointer"
     >
       <div style={{
-        border: "2px solid #1a1a2e",
+        border: "2px solid var(--color-text-dark)",
         boxShadow: hovered ? "var(--shadow-geometric-hover)" : "var(--shadow-geometric)",
         transform: hovered ? "translate(-3px,-3px)" : "translate(0,0)",
         transition: "box-shadow 0.3s ease, transform 0.3s ease",
-        background: "#ffffff",
+        background: "var(--color-background-light)",
         overflow: "hidden",
       }}>
         {/* Image */}
@@ -437,7 +553,7 @@ function SecondaryCard({ post, index, onClick }: { post: SpotlightBlogPost; inde
             fontSize: "0.68rem",
             letterSpacing: "0.12em",
             textTransform: "uppercase",
-            color: "rgba(26,26,46,0.55)",
+            opacity: 0.65,
             fontFamily: "var(--font-stack-heading)",
           }}>
             <span style={{ display: "flex", alignItems: "center", gap: "4px" }}>
@@ -454,7 +570,7 @@ function SecondaryCard({ post, index, onClick }: { post: SpotlightBlogPost; inde
               fontSize: "clamp(1.1rem, 1.6vw, 1.4rem)",
               fontWeight: 800,
               lineHeight: 1.2,
-              color: "#1a1a2e",
+              color: "var(--color-text-dark)",
               fontFamily: "var(--font-stack-heading)",
               marginBottom: "12px",
               letterSpacing: "-0.015em",
@@ -468,7 +584,7 @@ function SecondaryCard({ post, index, onClick }: { post: SpotlightBlogPost; inde
           <p style={{
             fontSize: "0.875rem",
             lineHeight: 1.6,
-            color: "rgba(26,26,46,0.72)",
+            opacity: 0.78,
             fontFamily: "var(--font-stack-body)",
             marginBottom: "20px",
             display: "-webkit-box",
@@ -484,7 +600,7 @@ function SecondaryCard({ post, index, onClick }: { post: SpotlightBlogPost; inde
             alignItems: "center",
             justifyContent: "space-between",
             paddingTop: "16px",
-            borderTop: "1px solid rgba(26,26,46,0.12)",
+            borderTop: "1px solid rgba(232,226,255,0.1)",
           }}>
             <span style={{
               display: "flex",
@@ -493,12 +609,25 @@ function SecondaryCard({ post, index, onClick }: { post: SpotlightBlogPost; inde
               fontSize: "0.7rem",
               letterSpacing: "0.08em",
               textTransform: "uppercase",
-              color: "rgba(26,26,46,0.6)",
+              opacity: 0.7,
               fontFamily: "var(--font-stack-heading)",
             }}>
               <User size={11} /> {post.author}
             </span>
-{/* Arrow button removed per feedback */}
+            <div style={{
+              width: "34px", height: "34px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              border: "1.5px solid var(--color-text-dark)",
+              color: "var(--color-text-dark)",
+              background: hovered ? "var(--color-primary)" : "transparent",
+              transition: "background 0.25s, color 0.25s",
+            }}
+              className={hovered ? "text-white" : ""}
+            >
+              <ArrowUpRight size={15} />
+            </div>
           </div>
         </div>
       </div>

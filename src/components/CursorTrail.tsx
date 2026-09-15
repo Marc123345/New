@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-
+import { useIsMobile } from "../hooks/useIsMobile";
 import THREE from "../lib/three";
 
 const VERT = `
@@ -16,7 +16,6 @@ const FLUID_FRAG = `
   uniform vec2 uMouse;
   uniform vec2 uPrevMouse;
   uniform float uAspect;
-  uniform float uDecay;
   varying vec2 vUv;
 
   void main() {
@@ -41,7 +40,7 @@ const FLUID_FRAG = `
     vec2 force = vel * strength * 8.0;
     vec2 color = prev.rg + force;
 
-    color *= uDecay;
+    color *= 0.965;
 
     gl_FragColor = vec4(color, 0.0, 1.0);
   }
@@ -83,8 +82,8 @@ const GLOW_FRAG = `
     vec3 trailColor = vec3(0.644, 0.424, 0.988);
     vec3 headColor = vec3(0.486, 0.016, 0.988);
 
-    float trailAlpha = smoothstep(0.0, 0.18, len) * 0.65;
-    float headAlpha = head * 0.8;
+    float trailAlpha = smoothstep(0.0, 0.18, len) * 0.7;
+    float headAlpha = head * 0.85;
 
     float alpha = max(trailAlpha, headAlpha);
     vec3 col = mix(trailColor, headColor, head);
@@ -95,10 +94,11 @@ const GLOW_FRAG = `
 
 export function CursorTrail() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const isMobile = typeof window !== 'undefined' && ('ontouchstart' in window || window.innerWidth < 768);
+  const isMobile = useIsMobile();
 
   useEffect(() => {
     if (isMobile) return;
+
     const canvas = canvasRef.current;
     if (!canvas) return;
 
@@ -138,7 +138,6 @@ export function CursorTrail() {
         uMouse: { value: mouse },
         uPrevMouse: { value: prevMouse },
         uAspect: { value: width / height },
-        uDecay: { value: isMobile ? 0.6 : 0.82 },
       },
     });
 
@@ -169,19 +168,6 @@ export function CursorTrail() {
       mouse.set(e.clientX / width, 1 - e.clientY / height);
       hasEntered = true;
       lastMoveTime = performance.now();
-    };
-
-    const onTouchMove = (e: TouchEvent) => {
-      const t = e.touches[0];
-      if (!t) return;
-      prevMouse.copy(mouse);
-      mouse.set(t.clientX / width, 1 - t.clientY / height);
-      hasEntered = true;
-      lastMoveTime = performance.now();
-    };
-
-    const onTouchEnd = () => {
-      hasEntered = false;
     };
 
     const onMouseLeave = () => {
@@ -239,18 +225,14 @@ export function CursorTrail() {
     };
 
     window.addEventListener("mousemove", onMouseMove, { passive: true });
-    window.addEventListener("touchmove", onTouchMove, { passive: true });
-    window.addEventListener("touchend", onTouchEnd, { passive: true });
-    document.addEventListener("mouseleave", onMouseLeave);
-    window.addEventListener("resize", onResize, { passive: true });
+    window.addEventListener("mouseleave", onMouseLeave);
+    window.addEventListener("resize", onResize);
     document.addEventListener("visibilitychange", onVisibilityChange);
     rafId = requestAnimationFrame(tick);
 
     return () => {
       window.removeEventListener("mousemove", onMouseMove);
-      window.removeEventListener("touchmove", onTouchMove);
-      window.removeEventListener("touchend", onTouchEnd);
-      document.removeEventListener("mouseleave", onMouseLeave);
+      window.removeEventListener("mouseleave", onMouseLeave);
       window.removeEventListener("resize", onResize);
       document.removeEventListener("visibilitychange", onVisibilityChange);
       cancelAnimationFrame(rafId);

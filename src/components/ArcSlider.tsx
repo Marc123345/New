@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState, useCallback } from "react";
-import { useIsMobile, isMobileDevice } from "../hooks/useIsMobile";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "motion/react";
 import { PenLine, Bot, Search, Palette, Video, ChartBar as BarChart2, User, MessageCircle, MousePointerClick, Megaphone, X } from "lucide-react";
@@ -7,8 +6,8 @@ import { PenLine, Bot, Search, Palette, Video, ChartBar as BarChart2, User, Mess
 const SERVICES = [
   {
     id: 1,
-    title: "Content Writing",
-    fullTitle: "Content Writing",
+    title: "Copy Writing",
+    fullTitle: "Voice & Ghostwriting",
     category: "Content",
     description:
       "In a digital landscape saturated with AI-generated content, authenticity matters more than ever. Search engines and social platforms are increasingly sophisticated at detecting generic, automated writing, and often limiting its reach and impact. Our professional copywriters craft content that feels human, nuanced, and strategically aligned with your brand voice. The result is compelling storytelling that builds trust, drives organic engagement across platforms.",
@@ -26,7 +25,7 @@ const SERVICES = [
   {
     id: 2,
     title: "Agentic AI",
-    fullTitle: "Agentic AI",
+    fullTitle: "AI Humanization",
     category: "Automation",
     description:
       "AI agents are transforming how businesses operate by moving beyond simple automation into intelligent, goal-driven execution. We design and deploy AI agents tailored to specific use cases, whether it's automated lead qualification and follow-ups, personalized customer support, content research and generation, sales outreach, internal workflow optimization, or real-time data analysis.",
@@ -44,7 +43,7 @@ const SERVICES = [
   {
     id: 3,
     title: "SEO & AEO",
-    fullTitle: "SEO & AEO",
+    fullTitle: "Authority Discovery",
     category: "Search",
     description:
       "Search has evolved beyond keywords. We help your brand rank across traditional search engines and the new wave of AI answer engines. From technical audits to structured content strategy, we ensure your business is found — and trusted — wherever your audience is looking.",
@@ -97,8 +96,8 @@ const SERVICES = [
   },
   {
     id: 6,
-    title: "Social Media Management",
-    fullTitle: "Social Media Management",
+    title: "Social Media",
+    fullTitle: "Ecosystem Management",
     category: "Social",
     description:
       "Effective social media requires strategy, consistency, and performance-driven execution. We manage your platforms end-to-end, developing content calendars, publishing optimized posts, engaging audiences, and analyzing results. Our approach ensures your brand remains relevant and aligned with clear business objectives.",
@@ -321,10 +320,25 @@ function ServiceOverlay({ service, onClose }: OverlayProps) {
                       className="absolute inset-0"
                       style={{ background: `linear-gradient(to top, rgba(4,4,8,0.95) 0%, transparent 55%, ${service.bgColor}55 100%)` }}
                     />
+                    <div className="absolute bottom-4 left-5 flex items-center gap-3 font-mono tracking-tighter uppercase text-xs" style={{ color: service.color }}>
+                      <span className="h-px w-8 inline-block" style={{ backgroundColor: service.color }} />
+                      {service.category}
+                    </div>
                   </motion.div>
                 )}
 
                 <div>
+                  <motion.span
+                    initial={{ opacity: 0, x: -10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: 0.08, duration: 0.4 }}
+                    className="block text-[10px] uppercase tracking-[0.35em] mb-5"
+                    style={{ color: service.color, fontFamily: "var(--font-stack-heading)" }}
+                  >
+                    <span className="inline-block w-4 h-[1px] mr-2 align-middle" style={{ background: service.color }} />
+                    {service.category} &mdash; Service {String(service.id).padStart(2, "0")}
+                  </motion.span>
+
                   <motion.h2
                     id="service-card-title"
                     initial={{ opacity: 0, y: 20 }}
@@ -423,7 +437,6 @@ export function ArcSlider() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [overlayService, setOverlayService] = useState<Service | null>(null);
   const dragRef = useRef({ startX: 0, hasMoved: false, isDragging: false });
-  const sliderApiRef = useRef<SliderApi | null>(null);
 
   const navigateTo = useCallback((index: number) => {
     const clamped = Math.max(0, Math.min(SERVICES.length - 1, index));
@@ -434,7 +447,8 @@ export function ArcSlider() {
       tab.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
     }
 
-    if (isMobileDevice() && sliderRef.current) {
+    const isMobile = window.innerWidth < 768;
+    if (isMobile && sliderRef.current) {
       const cardWidth = sliderRef.current.offsetWidth * 0.82;
       sliderRef.current.scrollTo({
         left: clamped * cardWidth,
@@ -447,7 +461,8 @@ export function ArcSlider() {
     const container = sliderRef.current;
     if (!container) return;
 
-    if (isMobileDevice()) return;
+    const isMobile = window.innerWidth < 768;
+    if (isMobile) return;
 
     const onStart = (e: MouseEvent | TouchEvent) => {
       dragRef.current.isDragging = true;
@@ -500,27 +515,20 @@ export function ArcSlider() {
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
       if (overlayService) return;
-      const api = sliderApiRef.current;
-      if (e.key === "ArrowLeft") {
-        if (api) api.animateNavigate(-1);
-        else navigateTo(activeIndex - 1);
-      }
-      if (e.key === "ArrowRight") {
-        if (api) api.animateNavigate(1);
-        else navigateTo(activeIndex + 1);
-      }
+      if (e.key === "ArrowLeft") navigateTo(activeIndex - 1);
+      if (e.key === "ArrowRight") navigateTo(activeIndex + 1);
     };
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
   }, [navigateTo, overlayService, activeIndex]);
 
-  const isMobileView = useIsMobile();
+  const isMobileView = typeof window !== "undefined" && window.innerWidth < 768;
 
   return (
     <>
       <div
         className="relative w-full py-16 md:py-24 overflow-hidden"
-        style={{ background: "#ffffff" }}
+        style={{ background: "var(--color-background-light, #f8f9fa)" }}
       >
         <div className="relative z-30 text-center px-5 sm:px-6 mb-8 md:mb-14 flex flex-col items-center">
           <div
@@ -529,7 +537,6 @@ export function ArcSlider() {
               marginBottom: "12px",
               padding: "6px 16px",
               border: "2px solid var(--color-secondary)",
-              borderRadius: "6px",
               boxShadow: "4px 4px 0 var(--color-secondary)",
             }}
           >
@@ -550,7 +557,7 @@ export function ArcSlider() {
             style={{
               fontSize: "clamp(2rem, 5vw, 4rem)",
               fontFamily: "var(--font-stack-heading)",
-              color: "#1a1a2e",
+              color: "var(--color-text-dark, #111)",
             }}
           >
             Our Capabilities
@@ -570,10 +577,7 @@ export function ArcSlider() {
               ref={(el) => (tabRefs.current[i] = el)}
               role="tab"
               aria-selected={i === activeIndex}
-              onClick={() => {
-                if (sliderApiRef.current) sliderApiRef.current.animateNavigateTo(i);
-                else navigateTo(i);
-              }}
+              onClick={() => navigateTo(i)}
               className="flex-shrink-0 transition-all duration-300 font-semibold"
               style={{
                 fontFamily: "var(--font-stack-heading)",
@@ -583,13 +587,13 @@ export function ArcSlider() {
                 padding: "8px 14px",
                 whiteSpace: "nowrap",
                 border: "2px solid var(--color-secondary, #9B59F5)",
-                borderRadius: "6px",
+                borderRadius: "0",
                 background: i === activeIndex
                   ? "var(--color-secondary, #9B59F5)"
                   : "transparent",
                 color: i === activeIndex
                   ? "#ffffff"
-                  : "#1a1a2e",
+                  : "var(--color-text-dark, #111)",
                 cursor: "pointer",
                 boxShadow: i === activeIndex
                   ? "0 4px 14px rgba(155, 89, 245, 0.4)"
@@ -639,16 +643,39 @@ export function ArcSlider() {
                     style={{
                       backgroundColor: service.bgColor,
                       border: "2px solid rgba(255,255,255,0.12)",
-                      borderRadius: "10px",
+                      borderRadius: "0",
                       minHeight: "380px",
-                      boxShadow: i === activeIndex
-                        ? "8px 8px 0 rgba(164,108,252,0.5), 0 0 30px rgba(164,108,252,0.2)"
-                        : "none",
-                      opacity: i === activeIndex ? 1 : 0.6,
-                      transform: i === activeIndex ? "scale(1)" : "scale(0.95)",
+                      boxShadow: i === activeIndex ? "8px 8px 0 rgba(164,108,252,0.5)" : "none",
+                      opacity: i === activeIndex ? 1 : 0.7,
                     }}
                   >
-                    <div className="flex justify-end items-start">
+                    <div className="flex justify-between items-start">
+                      <div>
+                        <span
+                          className="block font-semibold"
+                          style={{
+                            fontFamily: "var(--font-stack-heading)",
+                            fontSize: "0.6rem",
+                            letterSpacing: "0.3em",
+                            textTransform: "uppercase",
+                            color: "rgba(255,255,255,0.9)",
+                            marginBottom: "4px",
+                          }}
+                        >
+                          SERVICE {String(service.id).padStart(2, "0")}
+                        </span>
+                        <span
+                          className="block font-medium uppercase"
+                          style={{
+                            fontFamily: "var(--font-stack-heading)",
+                            fontSize: "0.6rem",
+                            letterSpacing: "0.15em",
+                            color: "rgba(255,255,255,0.85)",
+                          }}
+                        >
+                          {service.category}
+                        </span>
+                      </div>
                       <div
                         className="w-10 h-10 flex items-center justify-center opacity-25"
                         style={{ color: "#fff" }}
@@ -686,7 +713,7 @@ export function ArcSlider() {
                             color: "#fff",
                             background: "rgba(255,255,255,0.1)",
                             border: "1px solid rgba(255,255,255,0.3)",
-                            borderRadius: "6px",
+                            borderRadius: "0",
                             padding: "12px 24px",
                             cursor: "pointer",
                             minHeight: "44px",
@@ -708,101 +735,28 @@ export function ArcSlider() {
           </div>
         </div>
 
-        {/* Card area with absolutely positioned side arrows */}
-        <div className="relative">
-          {/* Left arrow — pinned to left edge */}
-          <button
-            onClick={() => {
-              if (sliderApiRef.current) sliderApiRef.current.animateNavigate(-1);
-              else navigateTo(activeIndex - 1);
-            }}
-            disabled={activeIndex === 0}
-            aria-label="Previous service"
-            className="hidden md:flex"
-            style={{
-              position: "absolute",
-              left: "clamp(40px, 5vw, 80px)",
-              top: 200,
-              width: 48,
-              height: 48,
-              alignItems: "center",
-              justifyContent: "center",
-              border: "none",
-              borderRadius: "50%",
-              background: activeIndex === 0 ? "rgba(164,108,252,0.3)" : "#a46cfc",
-              color: activeIndex === 0 ? "rgba(255,255,255,0.4)" : "#ffffff",
-              cursor: activeIndex === 0 ? "default" : "pointer",
-              transition: "all 0.3s ease",
-              zIndex: 40,
-              backdropFilter: "blur(8px)",
-              boxShadow: "0 2px 12px rgba(0,0,0,0.08)",
-            }}
-          >
-            <svg width="20" height="20" viewBox="0 0 22 22" fill="none">
-              <path d="M14 5L8 11L14 17" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
-          </button>
-
-          {/* Cards */}
-          <DesktopArcSlider
-            activeIndex={activeIndex}
-            navigateTo={navigateTo}
-            dragRef={dragRef}
-            setOverlayService={setOverlayService}
-            apiRef={sliderApiRef}
-          />
-
-          {/* Right arrow — pinned to right edge */}
-          <button
-            onClick={() => {
-              if (sliderApiRef.current) sliderApiRef.current.animateNavigate(1);
-              else navigateTo(activeIndex + 1);
-            }}
-            disabled={activeIndex === SERVICES.length - 1}
-            aria-label="Next service"
-            className="hidden md:flex"
-            style={{
-              position: "absolute",
-              right: "clamp(40px, 5vw, 80px)",
-              top: 200,
-              width: 48,
-              height: 48,
-              alignItems: "center",
-              justifyContent: "center",
-              border: "none",
-              borderRadius: "50%",
-              background: activeIndex === SERVICES.length - 1 ? "rgba(164,108,252,0.3)" : "#a46cfc",
-              color: activeIndex === SERVICES.length - 1 ? "rgba(255,255,255,0.4)" : "#ffffff",
-              cursor: activeIndex === SERVICES.length - 1 ? "default" : "pointer",
-              transition: "all 0.3s ease",
-              zIndex: 40,
-              backdropFilter: "blur(8px)",
-              boxShadow: "0 2px 12px rgba(0,0,0,0.08)",
-            }}
-          >
-            <svg width="20" height="20" viewBox="0 0 22 22" fill="none">
-              <path d="M8 5L14 11L8 17" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
-          </button>
-        </div>
+        {/* Desktop: Arc / 3D card arrangement */}
+        <DesktopArcSlider
+          activeIndex={activeIndex}
+          navigateTo={navigateTo}
+          dragRef={dragRef}
+          setOverlayService={setOverlayService}
+        />
 
         <div className="relative z-20 flex gap-2 justify-center mt-6 md:mt-10">
           {SERVICES.map((_, i) => (
             <button
               key={i}
-              onClick={() => {
-                if (sliderApiRef.current) sliderApiRef.current.animateNavigateTo(i);
-                else navigateTo(i);
-              }}
+              onClick={() => navigateTo(i)}
               className="transition-all duration-300"
               aria-label={`Go to service ${i + 1}`}
               style={{
                 width: i === activeIndex ? 32 : 8,
                 height: 4,
-                borderRadius: "2px",
+                borderRadius: "0",
                 background: i === activeIndex
                   ? "var(--color-secondary, #9B59F5)"
-                  : "rgba(155, 89, 245, 0.35)",
+                  : "rgba(155, 89, 245, 0.2)",
                 border: "none",
                 cursor: "pointer",
                 padding: 0,
@@ -820,23 +774,16 @@ export function ArcSlider() {
   );
 }
 
-type SliderApi = {
-  animateNavigate: (dir: 1 | -1) => void;
-  animateNavigateTo: (targetIndex: number) => void;
-};
-
 interface DesktopArcSliderProps {
   activeIndex: number;
   navigateTo: (index: number) => void;
   dragRef: React.MutableRefObject<{ startX: number; hasMoved: boolean; isDragging: boolean }>;
   setOverlayService: (s: Service | null) => void;
-  apiRef?: React.MutableRefObject<SliderApi | null>;
 }
 
-function DesktopArcSlider({ activeIndex, navigateTo, dragRef, setOverlayService, apiRef }: DesktopArcSliderProps) {
+function DesktopArcSlider({ activeIndex, navigateTo, dragRef, setOverlayService }: DesktopArcSliderProps) {
   const cardsRef = useRef<(HTMLDivElement | null)[]>([]);
   const containerRef = useRef<HTMLDivElement>(null);
-  const driftTimerRef = useRef<number | null>(null);
 
   const positionCards = useCallback((index: number, animate: boolean) => {
     const containerWidth = containerRef.current?.offsetWidth ?? 900;
@@ -858,159 +805,46 @@ function DesktopArcSlider({ activeIndex, navigateTo, dragRef, setOverlayService,
       let scale: number;
       let opacity: number;
       let targetZIndex: number;
-      let blur: number;
 
       if (absOffset === 0) {
-        translateX = 0; rotateY = 0; translateZ = 0; scale = 1; opacity = 1; targetZIndex = 10; blur = 0;
+        translateX = 0; rotateY = 0; translateZ = 0; scale = 1; opacity = 1; targetZIndex = 10;
       } else if (absOffset === 1) {
-        translateX = offset * spreadStep1; rotateY = offset < 0 ? 32 : -32; translateZ = -120; scale = 0.82; opacity = 0.6; targetZIndex = 5; blur = 1.5;
+        translateX = offset * spreadStep1; rotateY = offset < 0 ? 28 : -28; translateZ = -100; scale = 0.83; opacity = 0.55; targetZIndex = 5;
       } else if (absOffset === 2) {
-        translateX = offset * spreadStep2; rotateY = offset < 0 ? 48 : -48; translateZ = -240; scale = 0.64; opacity = 0.2; targetZIndex = 2; blur = 4;
+        translateX = offset * spreadStep2; rotateY = offset < 0 ? 42 : -42; translateZ = -200; scale = 0.66; opacity = 0.2; targetZIndex = 2;
       } else {
-        translateX = offset * spreadStep3; rotateY = offset < 0 ? 55 : -55; translateZ = -350; scale = 0.5; opacity = 0; targetZIndex = 1; blur = 8;
+        translateX = offset * spreadStep3; rotateY = offset < 0 ? 52 : -52; translateZ = -300; scale = 0.5; opacity = 0; targetZIndex = 1;
       }
 
-      // Active card: purple glow + geometric shadow. Others: subtle depth shadow.
-      const shadow = absOffset === 0
-        ? "10px 10px 0 rgba(164,108,252,0.6), 0 0 40px rgba(164,108,252,0.25)"
-        : absOffset === 1
-        ? "0 8px 30px rgba(0,0,0,0.3)"
-        : "none";
+      const shadow = absOffset === 0 ? "10px 10px 0 rgba(164,108,252,0.6)" : "none";
 
       const transform = `translateX(${translateX}px) rotateY(${rotateY}deg) translateZ(${translateZ}px) scale(${scale})`;
-      const filterVal = blur > 0 ? `blur(${blur}px)` : "none";
-
       if (animate) {
         card.style.zIndex = String(targetZIndex);
-        card.style.transition = "transform 0.8s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.6s ease, box-shadow 0.6s ease, filter 0.6s ease";
+        card.style.transition = "transform 0.7s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.7s ease, box-shadow 0.7s ease";
         card.style.transform = transform;
         card.style.opacity = String(opacity);
         card.style.boxShadow = shadow;
-        card.style.filter = filterVal;
-
-        // Trigger shimmer on the newly active card
-        if (absOffset === 0) {
-          const shimmer = card.querySelector('.card-shimmer') as HTMLElement;
-          if (shimmer) {
-            shimmer.style.transition = "none";
-            shimmer.style.transform = "translateX(-100%) skewX(-15deg)";
-            shimmer.style.opacity = "1";
-            requestAnimationFrame(() => {
-              requestAnimationFrame(() => {
-                shimmer.style.transition = "transform 0.8s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.5s ease 0.6s";
-                shimmer.style.transform = "translateX(200%) skewX(-15deg)";
-                shimmer.style.opacity = "0";
-              });
-            });
-          }
-        }
       } else {
         card.style.transition = "none";
         card.style.transform = transform;
         card.style.opacity = String(opacity);
         card.style.zIndex = String(targetZIndex);
         card.style.boxShadow = shadow;
-        card.style.filter = filterVal;
       }
     });
   }, []);
 
-  // Keep the latest activeIndex in a ref so the resize handler below can read
-  // it without having to re-subscribe (and without clobbering the animated
-  // transition that the next effect sets).
-  const activeIndexRef = useRef(activeIndex);
-  useEffect(() => {
-    activeIndexRef.current = activeIndex;
-  }, [activeIndex]);
-
-  // Animated positioning — runs on every index change, sets the 0.8s transition
   useEffect(() => {
     positionCards(activeIndex, true);
   }, [activeIndex, positionCards]);
 
-  // Mount-only setup: place cards immediately (no animation) and wire up resize.
-  // Critically, this effect has NO activeIndex dependency, so it does not
-  // re-run on navigation and cannot wipe the transition set by the effect
-  // above. The resize handler reads activeIndexRef to stay current.
   useEffect(() => {
-    positionCards(activeIndexRef.current, false);
-    const handleResize = () => positionCards(activeIndexRef.current, false);
+    positionCards(activeIndex, false);
+    const handleResize = () => positionCards(activeIndex, false);
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
-  }, [positionCards]);
-
-  // Arrow / keyboard / tab / dot navigation — simulates the "drift then settle"
-  // feel of a swipe release by first pushing all cards ~44px in the direction
-  // of travel with a short 0.18s transition, then calling navigateTo which
-  // triggers the main 0.8s settle transition. Matches the two-phase look of
-  // releasing a finger swipe on the carousel.
-  const animateNavigateTo = useCallback((targetIndex: number) => {
-    const clamped = Math.max(0, Math.min(SERVICES.length - 1, targetIndex));
-    if (clamped === activeIndex) return;
-
-    const dir = clamped > activeIndex ? 1 : -1;
-    const containerWidth = containerRef.current?.offsetWidth ?? 900;
-    const cardWidth = Math.min(380, Math.max(260, containerWidth * 0.55));
-    const spreadStep1 = cardWidth * 0.82;
-    const spreadStep2 = cardWidth * 1.3;
-    const spreadStep3 = cardWidth * 1.75;
-
-    // Forward (dir=1) → cards drift LEFT; back (dir=-1) → cards drift RIGHT.
-    // Scale drift slightly with jump distance so jumping multiple slides feels
-    // a touch more forceful without overdoing it.
-    const jump = Math.min(3, Math.abs(clamped - activeIndex));
-    const drift = (dir === 1 ? -44 : 44) * (1 + (jump - 1) * 0.25);
-
-    SERVICES.forEach((_, i) => {
-      const card = cardsRef.current[i];
-      if (!card) return;
-      const offset = i - activeIndex;
-      const absOffset = Math.abs(offset);
-
-      let baseX: number;
-      if (absOffset === 0) baseX = 0;
-      else if (absOffset === 1) baseX = offset * spreadStep1;
-      else if (absOffset === 2) baseX = offset * spreadStep2;
-      else baseX = offset * spreadStep3;
-
-      const rotateY = absOffset === 0 ? 0 : absOffset === 1 ? (offset < 0 ? 28 : -28) : absOffset === 2 ? (offset < 0 ? 42 : -42) : (offset < 0 ? 52 : -52);
-      const translateZ = absOffset === 0 ? 0 : absOffset === 1 ? -100 : absOffset === 2 ? -200 : -300;
-      const scale = absOffset === 0 ? 1 : absOffset === 1 ? 0.83 : absOffset === 2 ? 0.66 : 0.5;
-
-      // Quick drift — shallow ease-out to feel like a finger flick
-      card.style.transition = "transform 0.18s cubic-bezier(0.22, 0.6, 0.36, 1)";
-      card.style.transform = `translateX(${baseX + drift}px) rotateY(${rotateY}deg) translateZ(${translateZ}px) scale(${scale})`;
-    });
-
-    // Commit the navigation once the drift phase has had a chance to render.
-    if (driftTimerRef.current) window.clearTimeout(driftTimerRef.current);
-    driftTimerRef.current = window.setTimeout(() => {
-      driftTimerRef.current = null;
-      navigateTo(clamped);
-    }, 170);
-  }, [activeIndex, navigateTo]);
-
-  const animateNavigate = useCallback((dir: 1 | -1) => {
-    animateNavigateTo(activeIndex + dir);
-  }, [activeIndex, animateNavigateTo]);
-
-  // Expose both methods to the parent so every navigation entry point
-  // (arrows, keyboard, tab bar, dots) can trigger the swipe-style drift
-  // instead of a raw navigateTo.
-  useEffect(() => {
-    if (!apiRef) return;
-    apiRef.current = { animateNavigate, animateNavigateTo };
-    return () => {
-      apiRef.current = null;
-    };
-  }, [apiRef, animateNavigate, animateNavigateTo]);
-
-  // Clear any pending drift timer on unmount
-  useEffect(() => {
-    return () => {
-      if (driftTimerRef.current) window.clearTimeout(driftTimerRef.current);
-    };
-  }, []);
+  }, [positionCards, activeIndex]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -1041,33 +875,13 @@ function DesktopArcSlider({ activeIndex, navigateTo, dragRef, setOverlayService,
         dragRef.current.hasMoved = true;
       }
 
-      // Move ALL cards during drag so the whole carousel shifts
-      const dampened = currentDelta * 0.4;
-      const containerWidth = containerRef.current?.offsetWidth ?? 900;
-      const cardWidth = Math.min(380, Math.max(260, containerWidth * 0.55));
-      const spreadStep1 = cardWidth * 0.82;
-      const spreadStep2 = cardWidth * 1.3;
-      const spreadStep3 = cardWidth * 1.75;
-
-      SERVICES.forEach((_, i) => {
-        const card = cardsRef.current[i];
-        if (!card) return;
-        const offset = i - activeIndex;
-        const absOffset = Math.abs(offset);
-
-        let baseX: number;
-        if (absOffset === 0) baseX = 0;
-        else if (absOffset === 1) baseX = offset * spreadStep1;
-        else if (absOffset === 2) baseX = offset * spreadStep2;
-        else baseX = offset * spreadStep3;
-
-        const rotateY = absOffset === 0 ? 0 : absOffset === 1 ? (offset < 0 ? 28 : -28) : absOffset === 2 ? (offset < 0 ? 42 : -42) : (offset < 0 ? 52 : -52);
-        const translateZ = absOffset === 0 ? 0 : absOffset === 1 ? -100 : absOffset === 2 ? -200 : -300;
-        const scale = absOffset === 0 ? 1 : absOffset === 1 ? 0.83 : absOffset === 2 ? 0.66 : 0.5;
-
-        card.style.transition = "none";
-        card.style.transform = `translateX(${baseX + dampened}px) rotateY(${rotateY}deg) translateZ(${translateZ}px) scale(${scale})`;
-      });
+      const dampened = currentDelta * 0.3;
+      const activeCard = cardsRef.current[activeIndex];
+      if (activeCard) {
+        activeCard.style.transition = "none";
+        const baseTransform = `translateX(${dampened}px) rotateY(0deg) translateZ(0px) scale(1)`;
+        activeCard.style.transform = baseTransform;
+      }
     };
 
     const onEnd = (e: MouseEvent | TouchEvent) => {
@@ -1145,26 +959,39 @@ function DesktopArcSlider({ activeIndex, navigateTo, dragRef, setOverlayService,
                 style={{
                   backgroundColor: service.bgColor,
                   border: "2px solid rgba(255,255,255,0.12)",
-                  borderRadius: "10px",
+                  borderRadius: "0",
                   userSelect: "none",
                   WebkitUserSelect: "none",
                 }}
                 onDragStart={(e) => e.preventDefault()}
               >
-                {/* Shimmer sweep effect on active card */}
-                <div
-                  className="card-shimmer"
-                  style={{
-                    position: "absolute",
-                    inset: 0,
-                    zIndex: 20,
-                    pointerEvents: "none",
-                    background: "linear-gradient(105deg, transparent 40%, rgba(255,255,255,0.12) 45%, rgba(255,255,255,0.2) 50%, rgba(255,255,255,0.12) 55%, transparent 60%)",
-                    transform: "translateX(-100%) skewX(-15deg)",
-                    opacity: 0,
-                  }}
-                />
-                <div className="flex justify-end items-start pointer-events-none">
+                <div className="flex justify-between items-start pointer-events-none">
+                  <div>
+                    <span
+                      className="block font-semibold"
+                      style={{
+                        fontFamily: "var(--font-stack-heading)",
+                        fontSize: "0.6rem",
+                        letterSpacing: "0.3em",
+                        textTransform: "uppercase",
+                        color: "rgba(255,255,255,0.9)",
+                        marginBottom: "4px",
+                      }}
+                    >
+                      SERVICE {String(service.id).padStart(2, "0")}
+                    </span>
+                    <span
+                      className="block font-medium uppercase"
+                      style={{
+                        fontFamily: "var(--font-stack-heading)",
+                        fontSize: "0.6rem",
+                        letterSpacing: "0.15em",
+                        color: "rgba(255,255,255,0.85)",
+                      }}
+                    >
+                      {service.category}
+                    </span>
+                  </div>
                   <div
                     className="w-10 h-10 flex items-center justify-center opacity-20"
                     style={{ color: "#fff" }}
@@ -1203,7 +1030,7 @@ function DesktopArcSlider({ activeIndex, navigateTo, dragRef, setOverlayService,
                         color: "#fff",
                         background: "rgba(255,255,255,0.08)",
                         border: "1px solid rgba(255,255,255,0.25)",
-                        borderRadius: "6px",
+                        borderRadius: "0",
                         padding: "12px 24px",
                         cursor: "pointer",
                         pointerEvents: "auto",

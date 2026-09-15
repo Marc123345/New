@@ -22,40 +22,16 @@ export function Navigation() {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [mounted, setMounted] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [pastHero, setPastHero] = useState(true);
   const navigate = useNavigate();
   const location = useLocation();
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const navTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const isNavigatingRef = useRef(false);
 
   const isHomePage = location.pathname === "/";
 
-  const [inHero, setInHero] = useState(true);
-
   useEffect(() => {
-    let rafId = 0;
-    const onScroll = () => {
-      if (rafId) return;
-      rafId = requestAnimationFrame(() => {
-        rafId = 0;
-        setScrolled(window.scrollY > 40);
-        setPastHero(true);
-        const heroEl = document.getElementById("hero");
-        if (heroEl) {
-          const rect = heroEl.getBoundingClientRect();
-          setInHero(rect.bottom > 70);
-        } else {
-          setInHero(false);
-        }
-      });
-    };
+    const onScroll = () => setScrolled(window.scrollY > 40);
     window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll(); // run once on mount
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      cancelAnimationFrame(rafId);
-    };
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   useEffect(() => {
@@ -71,41 +47,31 @@ export function Navigation() {
 
   useEffect(() => {
     if (isOpen) {
-      isNavigatingRef.current = false;
       scrollYRef.current = window.scrollY;
       document.body.style.overflow = "hidden";
       timerRef.current = setTimeout(() => setMounted(true), 50);
     } else {
       setMounted(false);
       document.body.style.overflow = "";
-      // Only restore scroll when closing without navigation (e.g. Escape / close button)
-      if (!isNavigatingRef.current) {
-        window.scrollTo(0, scrollYRef.current);
-      }
-      isNavigatingRef.current = false;
+      window.scrollTo(0, scrollYRef.current);
     }
     return () => {
       document.body.style.overflow = "";
       if (timerRef.current) clearTimeout(timerRef.current);
-      // Do NOT clear navTimerRef here — it must survive the menu close
     };
   }, [isOpen]);
 
   const handleNavClick = useCallback((e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
     e.preventDefault();
-    isNavigatingRef.current = true;
     setIsOpen(false);
 
-    // Cancel any pending nav timeout from a previous click
-    if (navTimerRef.current) clearTimeout(navTimerRef.current);
-
     if (href.startsWith("/")) {
-      navTimerRef.current = setTimeout(() => navigate(href), 400);
+      setTimeout(() => navigate(href), 400);
       return;
     }
 
     if (!isHomePage) {
-      navTimerRef.current = setTimeout(() => {
+      setTimeout(() => {
         navigate("/");
         setTimeout(() => {
           const el = document.getElementById(href.substring(1));
@@ -115,7 +81,7 @@ export function Navigation() {
       return;
     }
 
-    navTimerRef.current = setTimeout(() => {
+    setTimeout(() => {
       const el = document.getElementById(href.substring(1));
       if (el) window.scrollTo({ top: el.offsetTop - 120, behavior: "smooth" });
     }, 450);
@@ -130,67 +96,57 @@ export function Navigation() {
     }
   }, [navigate, isHomePage]);
 
-  // Switch theme based on hero visibility
-  const onDark = !inHero || !isHomePage;
-  const inkColor = onDark ? "rgba(232,226,255,0.9)" : "rgba(10,10,10,0.85)";
-  const inkColorFaint = onDark ? "rgba(232,226,255,0.45)" : "rgba(10,10,10,0.45)";
-
   return (
     <>
-      {!isHomePage && <div className="h-20 md:h-24 w-full" />}
+      <div className="h-20 md:h-24 w-full" />
 
       <header
-        className="fixed top-0 left-0 w-full z-[100] transition-all duration-500"
+        className="fixed top-0 left-0 w-full z-[100] py-6 transition-all duration-500"
         style={{
-          opacity: 1,
-          pointerEvents: 'auto',
-          transform: 'translateY(0)',
-          padding: "clamp(10px, 2vh, 20px) clamp(12px, 4vw, 56px)",
-          backgroundColor: onDark ? "var(--color-primary)" : "#f0f0f0",
-          backdropFilter: "blur(14px)",
-          borderBottom: onDark ? "1px solid rgba(164,108,252,0.15)" : "1px solid rgba(0,0,0,0.08)",
+          backgroundColor: scrolled ? "var(--color-background-light)" : "transparent",
+          borderBottom: scrolled ? "1px solid var(--color-text-dark)" : "1px solid transparent",
+          backdropFilter: scrolled ? "blur(12px)" : "none",
         }}
       >
-        <div className="flex items-center justify-between gap-4">
-          {/* Left: Logo + tagline */}
-          <div className={`flex items-center gap-4 sm:gap-6 transition-all duration-300 ${isOpen ? "opacity-0 pointer-events-none" : "opacity-100"}`}>
-            <a href="/" onClick={handleLogoClick} aria-label="H2H Social Home" className="shrink-0">
-              <H2HLogo className="transition-all duration-500" style={{ height: 'clamp(55px, 10vw, 90px)' }} onDark={onDark} />
-            </a>
-          </div>
+        <div className="container mx-auto px-6 sm:px-8 md:px-12 flex items-center justify-between">
+          <a
+            href="/"
+            aria-label="H2H Social Home"
+            onClick={handleLogoClick}
+            className={`relative z-[110] transition-all duration-300 ${isOpen ? "opacity-0 pointer-events-none" : "opacity-100"}`}
+          >
+            <H2HLogo height={56} className="transition-all duration-300" />
+          </a>
 
-          {/* Right: Menu trigger */}
-          <div
-            className={`flex items-center gap-3 sm:gap-4 transition-all duration-300 ${
+          <button
+            onClick={() => setIsOpen(true)}
+            aria-label="Open navigation"
+            aria-expanded={isOpen}
+            className={`relative z-[110] group flex items-center gap-3 transition-all duration-300 ${
               isOpen ? "opacity-0 pointer-events-none" : "opacity-100"
             }`}
+            style={{ minWidth: 44, minHeight: 44, touchAction: "manipulation" }}
           >
-            {/* Menu trigger */}
-            <button
-              onClick={() => setIsOpen(true)}
-              aria-label="Open navigation"
-              aria-expanded={isOpen}
-              className="group flex items-center gap-2.5"
-              style={{ minWidth: 44, minHeight: 44, touchAction: "manipulation" }}
+            <span
+              className="hidden sm:block text-[10px] uppercase tracking-[0.3em] font-medium transition-colors duration-500"
+              style={{
+                fontFamily: "var(--font-stack-heading)",
+                color: scrolled ? "var(--color-text-dark)" : "rgba(255,255,255,0.85)",
+              }}
             >
-              <span
-                className="hidden sm:block text-[10px] uppercase tracking-[0.28em] font-medium transition-colors duration-400"
-                style={{ fontFamily: "var(--font-stack-heading)", color: inkColorFaint }}
-              >
-                Menu
-              </span>
-              <div className="flex flex-col gap-[6px] w-7 sm:w-5">
-                <span className="block h-[2px] sm:h-[1.5px] w-full transition-colors duration-400" style={{ backgroundColor: inkColor }} />
-                <span className="block h-[2px] sm:h-[1.5px] w-3/4 transition-colors duration-400" style={{ backgroundColor: inkColor }} />
-                <span className="block h-[2px] sm:h-[1.5px] w-1/2 transition-colors duration-400" style={{ backgroundColor: inkColor }} />
-              </div>
-            </button>
-          </div>
+              Menu
+            </span>
+            <div className="flex flex-col gap-[5px] w-6">
+              <span className="block h-[1.5px] w-full transition-colors duration-500" style={{ backgroundColor: scrolled ? "var(--color-text-dark)" : "rgba(255,255,255,0.85)" }} />
+              <span className="block h-[1.5px] w-3/4 transition-colors duration-500" style={{ backgroundColor: scrolled ? "var(--color-text-dark)" : "rgba(255,255,255,0.85)" }} />
+              <span className="block h-[1.5px] w-1/2 transition-colors duration-500" style={{ backgroundColor: scrolled ? "var(--color-text-dark)" : "rgba(255,255,255,0.85)" }} />
+            </div>
+          </button>
         </div>
       </header>
 
       <div
-        className={`fixed inset-0 z-[110] overflow-hidden transition-opacity duration-700 ${
+        className={`fixed inset-0 z-[110] transition-opacity duration-700 ${
           isOpen ? "opacity-100" : "opacity-0 pointer-events-none"
         }`}
         style={{ backgroundColor: "var(--color-background-light, #0e0b1f)" }}
@@ -218,8 +174,8 @@ export function Navigation() {
           }}
         />
 
-        <div className="absolute inset-0 flex flex-col overflow-y-auto">
-          <div className="flex-1 flex flex-col justify-center px-6 sm:px-10 md:px-16 lg:px-24 pt-20 sm:pt-24 pb-8 max-w-5xl">
+        <div className="absolute inset-0 flex flex-col lg:flex-row">
+          <div className="flex-1 lg:w-[60%] flex flex-col justify-center px-6 sm:px-8 md:px-16 lg:px-24 pt-14 sm:pt-16 lg:pt-0 overflow-y-auto">
             <nav
               className="flex flex-col"
               onMouseLeave={() => setActiveIndex(null)}
@@ -230,7 +186,7 @@ export function Navigation() {
                   href={link.href}
                   onClick={(e) => handleNavClick(e, link.href)}
                   onMouseEnter={() => setActiveIndex(i)}
-                  className="group relative flex items-center gap-4 py-3 sm:py-4 md:py-5 overflow-hidden"
+                  className="group relative flex items-center py-2.5 sm:py-3 md:py-4 overflow-hidden"
                   style={{
                     borderBottom: "1px solid rgba(164,108,252,0.08)",
                     transition: "all 0.6s cubic-bezier(0.76,0,0.24,1)",
@@ -248,18 +204,17 @@ export function Navigation() {
                   />
 
                   <span
-                    className="relative z-10 text-xs shrink-0 transition-colors duration-300"
+                    className="relative z-10 w-10 text-xs mr-6 transition-colors duration-300"
                     style={{
                       fontFamily: "var(--font-stack-heading)",
                       color: activeIndex === i ? "var(--color-secondary)" : "rgba(232,226,255,0.25)",
-                      width: 28,
                     }}
                   >
                     {link.id}
                   </span>
 
                   <span
-                    className="relative z-10 flex-1 text-2xl sm:text-4xl md:text-5xl lg:text-7xl font-black tracking-tighter uppercase min-w-0"
+                    className="relative z-10 flex-1 text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-black tracking-tighter uppercase"
                     style={{
                       fontFamily: "var(--font-stack-heading)",
                       color: activeIndex !== null && activeIndex !== i
@@ -272,7 +227,7 @@ export function Navigation() {
                   </span>
 
                   <span
-                    className="relative z-10 text-[9px] sm:text-[10px] md:text-xs tracking-widest uppercase transition-all duration-300 shrink-0 hidden sm:block"
+                    className="relative z-10 hidden md:block text-xs tracking-widest uppercase transition-all duration-300"
                     style={{
                       fontFamily: "var(--font-stack-heading)",
                       color: activeIndex === i ? "var(--color-secondary)" : "rgba(232,226,255,0.3)",
@@ -283,7 +238,7 @@ export function Navigation() {
                   </span>
 
                   <svg
-                    className="relative z-10 w-4 h-4 sm:w-5 sm:h-5 shrink-0 transition-all duration-300"
+                    className="relative z-10 ml-4 w-5 h-5 transition-all duration-300"
                     style={{
                       color: activeIndex === i ? "var(--color-secondary)" : "rgba(232,226,255,0.15)",
                       transform: activeIndex === i ? "translateX(4px)" : "translateX(0)",
@@ -298,69 +253,139 @@ export function Navigation() {
                 </a>
               ))}
             </nav>
+          </div>
 
-            {/* Contact button */}
-            <a
-              href="#contact"
-              onClick={(e) => handleNavClick(e, "#contact")}
-              className="inline-flex items-center justify-center mt-8 sm:mt-12"
-              style={{
-                fontFamily: "var(--font-stack-heading)",
-                fontSize: "0.75rem",
-                fontWeight: 700,
-                letterSpacing: "0.15em",
-                textTransform: "uppercase",
-                color: "#ffffff",
-                background: "var(--color-secondary)",
-                padding: "16px 32px",
-                borderRadius: 8,
-                border: "none",
-                cursor: "pointer",
-                transition: "all 0.6s cubic-bezier(0.76,0,0.24,1)",
-                transitionDelay: mounted ? `${NAV_LINKS.length * 60 + 100}ms` : "0ms",
-                transform: mounted ? "translateY(0)" : "translateY(20px)",
-                opacity: mounted ? 1 : 0,
-                boxShadow: "0 4px 16px rgba(164,108,252,0.3)",
-                textDecoration: "none",
-                alignSelf: "flex-start",
-              }}
-              onMouseEnter={(e) => { e.currentTarget.style.boxShadow = "0 6px 24px rgba(164,108,252,0.5)"; e.currentTarget.style.transform = "translateY(-2px)"; }}
-              onMouseLeave={(e) => { e.currentTarget.style.boxShadow = "0 4px 16px rgba(164,108,252,0.3)"; e.currentTarget.style.transform = "translateY(0)"; }}
-            >
-              Contact Us
-            </a>
+          <div
+            className="hidden lg:flex lg:w-[40%] flex-col justify-between py-24 px-16"
+            style={{
+              borderLeft: "1px solid rgba(164,108,252,0.08)",
+              transition: "opacity 0.8s ease, transform 0.8s ease",
+              transitionDelay: mounted ? "200ms" : "0ms",
+              opacity: mounted ? 1 : 0,
+              transform: mounted ? "translateX(0)" : "translateX(30px)",
+            }}
+          >
+            <div>
+              <p
+                className="text-[10px] uppercase tracking-[0.4em] mb-6"
+                style={{
+                  fontFamily: "var(--font-stack-heading)",
+                  color: "var(--color-secondary)",
+                }}
+              >
+                H2H Social
+              </p>
+              <p
+                className="text-sm leading-relaxed max-w-xs"
+                style={{ color: "rgba(232,226,255,0.55)" }}
+              >
+                Bridging human potential with digital innovation across Africa and beyond.
+              </p>
+            </div>
 
-            {/* Social links */}
-            <div
-              className="flex items-center gap-6 mt-6 sm:mt-8"
-              style={{
-                transition: "all 0.6s cubic-bezier(0.76,0,0.24,1)",
-                transitionDelay: mounted ? `${NAV_LINKS.length * 60 + 160}ms` : "0ms",
-                transform: mounted ? "translateY(0)" : "translateY(20px)",
-                opacity: mounted ? 1 : 0,
-              }}
-            >
-              {SOCIAL.filter(s => s.href !== "#").map((s) => (
-                <a
-                  key={s.label}
-                  href={s.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[10px] sm:text-xs uppercase tracking-[0.2em] transition-colors duration-300"
+            <div className="flex items-center gap-4">
+              <div className="h-px flex-1" style={{ background: "rgba(164,108,252,0.1)" }} />
+              <div className="w-1.5 h-1.5" style={{ background: "var(--color-secondary)", opacity: 0.4 }} />
+            </div>
+
+            <div className="space-y-8">
+              <div>
+                <p
+                  className="text-[10px] uppercase tracking-[0.4em] mb-3"
                   style={{
                     fontFamily: "var(--font-stack-heading)",
-                    color: "rgba(232,226,255,0.4)",
+                    color: "rgba(232,226,255,0.35)",
                   }}
-                  onMouseEnter={(e) => { e.currentTarget.style.color = "var(--color-secondary)"; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.color = "rgba(232,226,255,0.4)"; }}
                 >
-                  {s.label}
+                  Get in touch
+                </p>
+                <a
+                  href="#contact"
+                  onClick={(e) => handleNavClick(e, "#contact")}
+                  className="text-sm transition-colors duration-300"
+                  style={{ color: "rgba(232,226,255,0.55)" }}
+                  onMouseEnter={(e) => { e.currentTarget.style.color = "var(--color-secondary)"; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.color = "rgba(232,226,255,0.55)"; }}
+                >
+                  hello@h2hdigital.com
                 </a>
-              ))}
+              </div>
+
+              <div>
+                <p
+                  className="text-[10px] uppercase tracking-[0.4em] mb-3"
+                  style={{
+                    fontFamily: "var(--font-stack-heading)",
+                    color: "rgba(232,226,255,0.35)",
+                  }}
+                >
+                  Follow us
+                </p>
+                <div className="flex gap-4">
+                  {SOCIAL.map((s) => (
+                    <a
+                      key={s.label}
+                      href={s.href}
+                      className="text-[11px] uppercase tracking-widest transition-colors duration-300"
+                      style={{
+                        fontFamily: "var(--font-stack-heading)",
+                        color: "rgba(232,226,255,0.45)",
+                      }}
+                      onMouseEnter={(e) => { e.currentTarget.style.color = "var(--color-secondary)"; }}
+                      onMouseLeave={(e) => { e.currentTarget.style.color = "rgba(232,226,255,0.45)"; }}
+                    >
+                      {s.label}
+                    </a>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
         </div>
 
+        <div
+          className="absolute bottom-0 left-0 right-0 px-4 sm:px-8 md:px-16 py-4 sm:py-5 flex items-center justify-between"
+          style={{
+            borderTop: "1px solid rgba(164,108,252,0.08)",
+            transition: "opacity 0.8s ease",
+            transitionDelay: mounted ? "350ms" : "0ms",
+            opacity: mounted ? 1 : 0,
+          }}
+        >
+          <p
+            className="text-[10px] uppercase tracking-[0.4em]"
+            style={{
+              fontFamily: "var(--font-stack-heading)",
+              color: "rgba(232,226,255,0.3)",
+            }}
+          >
+            &copy; {new Date().getFullYear()} H2H Social
+          </p>
+          <div className="flex lg:hidden gap-5">
+            {SOCIAL.map((s) => (
+              <a
+                key={s.label}
+                href={s.href}
+                className="text-[10px] uppercase tracking-widest transition-colors duration-300"
+                style={{
+                  fontFamily: "var(--font-stack-heading)",
+                  color: "rgba(232,226,255,0.3)",
+                }}
+              >
+                {s.label}
+              </a>
+            ))}
+          </div>
+          <p
+            className="hidden sm:block text-[10px] uppercase tracking-[0.4em]"
+            style={{
+              fontFamily: "var(--font-stack-heading)",
+              color: "rgba(232,226,255,0.3)",
+            }}
+          >
+            Nairobi &middot; Cape Town
+          </p>
+        </div>
 
         <button
           onClick={(e) => { e.stopPropagation(); setIsOpen(false); }}

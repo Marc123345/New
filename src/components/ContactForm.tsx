@@ -1,69 +1,26 @@
-import { useState, useEffect, useRef } from "react";
-import { motion } from "motion/react";
-
-type Tab = "form" | "agent";
+import React, { useState } from "react";
+import { motion, AnimatePresence } from "motion/react";
+import { Mail, User, MessageSquare, Send } from "lucide-react";
+import { DancingPhone } from "./contact/DancingPhone";
 
 export function ContactForm() {
-  const [activeTab, setActiveTab] = useState<Tab>("form");
-  const [formReady, setFormReady] = useState(false);
-  const [agentReady, setAgentReady] = useState(false);
-  const formRef = useRef<HTMLDivElement>(null);
-  const agentRef = useRef<HTMLDivElement>(null);
-  const formLoaded = useRef(false);
-  const agentLoaded = useRef(false);
+  const [formData, setFormData] = useState({ name: "", email: "", message: "" });
+  const [status, setStatus] = useState<"idle" | "submitting" | "success">("idle");
 
-  // Load JotForm contact form
-  // Load contact form eagerly on mount (not on tab click) so it's ready when user scrolls down
-  useEffect(() => {
-    if (formLoaded.current || !formRef.current) return;
-    const script = document.createElement("script");
-    script.src = "https://form.jotform.com/jsform/260973737186066";
-    script.type = "text/javascript";
-    script.async = true;
-    formRef.current.appendChild(script);
-    formLoaded.current = true;
-    // Watch for JotForm to inject its content (form or iframe)
-    const obs = new MutationObserver(() => {
-      const el = formRef.current;
-      if (el && el.children.length > 1) { setFormReady(true); obs.disconnect(); }
-    });
-    obs.observe(formRef.current, { childList: true, subtree: true });
-    // Fallback — hide loader after 6s regardless
-    const fallback = setTimeout(() => setFormReady(true), 6000);
-    return () => { obs.disconnect(); clearTimeout(fallback); };
-  }, []);
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setStatus("submitting");
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    setStatus("success");
+    setTimeout(() => {
+      setFormData({ name: "", email: "", message: "" });
+      setStatus("idle");
+    }, 3000);
+  };
 
-  // Load AI agent
-  useEffect(() => {
-    if (activeTab !== "agent" || agentLoaded.current || !agentRef.current) return;
-
-    const iframe = document.createElement("iframe");
-    iframe.id = "JotFormIFrame-019d6d549dcd7547a9afe8a31ffe982e36dc";
-    iframe.title = "Darius: Digital Marketing Consultant";
-    iframe.src = "https://agent.jotform.com/019d6d549dcd7547a9afe8a31ffe982e36dc?embedMode=iframe&autofocus=0&background=1&shadow=1";
-    iframe.style.cssText = "max-width:100%;height:688px;border:none;width:100%;";
-    iframe.setAttribute("allowtransparency", "true");
-    iframe.setAttribute("allow", "geolocation; microphone; camera; fullscreen");
-    iframe.setAttribute("frameborder", "0");
-    iframe.scrolling = "no";
-    iframe.onload = () => setAgentReady(true);
-    // Fallback in case onload doesn't fire (embed handler may replace iframe)
-    setTimeout(() => setAgentReady(true), 5000);
-    agentRef.current.appendChild(iframe);
-
-    const handler = document.createElement("script");
-    handler.src = "https://cdn.jotfor.ms/s/umd/33c1343dc9e/for-form-embed-handler.js";
-    handler.onload = () => {
-      (window as any).jotformEmbedHandler?.(
-        "iframe[id='JotFormIFrame-019d6d549dcd7547a9afe8a31ffe982e36dc']",
-        "https://www.jotform.com"
-      );
-    };
-    document.body.appendChild(handler);
-    agentLoaded.current = true;
-
-    return () => { handler.remove(); };
-  }, [activeTab]);
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    setFormData({ ...formData, [e.target.name]: e.target.value });
+  };
 
   return (
     <section
@@ -76,168 +33,336 @@ export function ContactForm() {
     >
       <div
         style={{
-          maxWidth: 720,
+          maxWidth: "1280px",
           margin: "0 auto",
-          padding: "clamp(40px, 8vw, 100px) clamp(16px, 5vw, 40px) clamp(60px, 10vw, 120px)",
+          padding: "clamp(40px, 8vw, 120px) clamp(20px, 5vw, 60px)",
           position: "relative",
           zIndex: 1,
+          display: "grid",
+          gridTemplateColumns: "1fr 1fr",
+          gap: "clamp(24px, 6vw, 80px)",
+          alignItems: "start",
         }}
+        className="contact-grid"
       >
-        {/* Heading */}
-        <div style={{ textAlign: "center", marginBottom: "clamp(20px, 4vw, 40px)" }}>
-          <h2 style={{
-            fontSize: "clamp(1.6rem, 4vw, 2.8rem)",
-            fontWeight: 700,
-            color: "var(--color-text-dark)",
-            marginBottom: "12px",
-            letterSpacing: "-0.02em",
-            lineHeight: 1.2,
-            fontFamily: "var(--font-stack-heading)",
-          }}>
-            Let&apos;s Build Your Company&apos;s Communication Strategy
-          </h2>
-          <p style={{
-            fontSize: "0.875rem",
-            color: "var(--color-text-dark)",
-            opacity: 0.5,
-            lineHeight: 1.6,
-            fontFamily: "var(--font-stack-heading)",
-          }}>
-            Send us a message or chat with our AI consultant.
-          </p>
-        </div>
-
-        {/* Tab switcher */}
-        <div className="contact-tab-switcher" style={{
-          display: "flex",
-          gap: "4px",
-          background: "rgba(0,0,0,0.06)",
-          borderRadius: 12,
-          padding: 4,
-          marginBottom: "clamp(20px, 3vw, 32px)",
-        }}>
-          <button
-            type="button"
-            onClick={() => setActiveTab("form")}
-            style={{
-              flex: 1,
-              padding: "14px 20px",
-              borderRadius: 10,
-              border: "none",
-              cursor: "pointer",
-              fontFamily: "var(--font-stack-heading)",
-              fontSize: "0.8rem",
-              fontWeight: 700,
-              letterSpacing: "0.08em",
-              textTransform: "uppercase",
-              transition: "all 0.25s ease",
-              background: activeTab === "form" ? "var(--color-text-dark)" : "transparent",
-              color: activeTab === "form" ? "var(--color-background-light)" : "var(--color-text-dark)",
-              boxShadow: activeTab === "form" ? "0 2px 8px rgba(0,0,0,0.15)" : "none",
-            }}
-          >
-            Contact Form
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("agent")}
-            style={{
-              flex: 1,
-              padding: "14px 20px",
-              borderRadius: 10,
-              border: "none",
-              cursor: "pointer",
-              fontFamily: "var(--font-stack-heading)",
-              fontSize: "0.8rem",
-              fontWeight: 700,
-              letterSpacing: "0.08em",
-              textTransform: "uppercase",
-              transition: "all 0.25s ease",
-              background: activeTab === "agent" ? "var(--color-secondary)" : "transparent",
-              color: activeTab === "agent" ? "#ffffff" : "var(--color-text-dark)",
-              boxShadow: activeTab === "agent" ? "0 2px 8px rgba(164,108,252,0.3)" : "none",
-            }}
-          >
-            Chat with Darius
-          </button>
-        </div>
-
-        {/* Content card */}
+        {/* LEFT: 3D Dancing Phone */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          initial={{ opacity: 0, x: -40 }}
+          whileInView={{ opacity: 1, x: 0 }}
           viewport={{ once: true }}
-          transition={{ duration: 0.5 }}
-          className="contact-card"
+          transition={{ duration: 0.7, ease: "easeOut" }}
           style={{
-            border: "3px solid var(--color-text-dark)",
-            borderRadius: 16,
-            background: "var(--color-background-light)",
-            boxShadow: "8px 8px 0 var(--color-surface-dark)",
-            overflow: "visible",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
           }}
         >
-          {/* Contact Form */}
-          <div ref={formRef} style={{ display: activeTab === "form" ? "block" : "none", minHeight: 200, position: "relative" }}>
-            {!formReady && (
-              <div className="contact-loader">
-                <div className="contact-loader__ring" />
-                <span className="contact-loader__text">Connecting</span>
-              </div>
-            )}
+          <div className="contact-phone-box" style={{
+            width: "100%",
+            aspectRatio: "3 / 4",
+            position: "relative",
+            border: "3px solid var(--color-text-dark)",
+            boxShadow: "8px 8px 0 var(--color-surface-dark)",
+            background: "linear-gradient(135deg, #0a0a1a 0%, #0d1b3e 50%, #0a1a0d 100%)",
+            overflow: "hidden",
+          }}>
+            <DancingPhone />
+          </div>
+        </motion.div>
+
+        {/* RIGHT: Form */}
+        <motion.div
+          initial={{ opacity: 0, x: 40 }}
+          whileInView={{ opacity: 1, x: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.7, ease: "easeOut", delay: 0.15 }}
+          style={{
+            border: "3px solid var(--color-text-dark)",
+            padding: "clamp(24px, 4vw, 52px)",
+            background: "var(--color-background-light)",
+            boxShadow: "8px 8px 0 var(--color-surface-dark)",
+            position: "relative",
+          }}
+        >
+          <div style={{ marginBottom: "36px" }}>
+            <h2 style={{
+              fontSize: "clamp(1.3rem, 2vw, 1.8rem)",
+              fontWeight: 700,
+              color: "var(--color-text-dark)",
+              marginBottom: "12px",
+              letterSpacing: "-0.02em",
+              lineHeight: 1.2,
+              fontFamily: "var(--font-stack-heading)",
+            }}>
+              Let's Build Your Company's Communication Strategy, That Feels Human
+            </h2>
+            <p style={{
+              fontSize: "0.875rem",
+              color: "var(--color-text-dark)",
+              opacity: 0.5,
+              lineHeight: 1.6,
+              fontFamily: "var(--font-stack-heading)",
+            }}>
+              We'd love to hear more about your brand, your goals, and how we can help you connect more meaningfully with your audience.
+            </p>
           </div>
 
-          {/* AI Agent */}
-          <div ref={agentRef} style={{ display: activeTab === "agent" ? "block" : "none", padding: "8px", minHeight: 200, position: "relative" }}>
-            {!agentReady && (
-              <div className="contact-loader">
-                <div className="contact-loader__ring" />
-                <span className="contact-loader__text">Connecting</span>
-              </div>
+          <AnimatePresence mode="wait">
+            {status === "success" ? (
+              <motion.div
+                key="success"
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0 }}
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  padding: "60px 20px",
+                  textAlign: "center",
+                  gap: "16px",
+                }}
+              >
+                <div style={{
+                  width: "64px", height: "64px",
+                  border: "3px solid var(--color-text-dark)",
+                  boxShadow: "4px 4px 0 var(--color-surface-dark)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: "28px",
+                  color: "var(--color-text-dark)",
+                  fontWeight: 800,
+                }}>
+                  ✓
+                </div>
+                <div style={{
+                  color: "var(--color-text-dark)",
+                  fontSize: "1.25rem",
+                  fontWeight: 700,
+                  fontFamily: "var(--font-stack-heading)",
+                }}>
+                  Message Sent!
+                </div>
+                <div style={{
+                  color: "var(--color-text-dark)",
+                  opacity: 0.75,
+                  fontSize: "0.875rem",
+                  fontFamily: "var(--font-stack-heading)",
+                }}>
+                  We'll be in touch shortly.
+                </div>
+              </motion.div>
+            ) : (
+              <motion.form
+                key="form"
+                onSubmit={handleSubmit}
+                style={{ display: "flex", flexDirection: "column", gap: "20px" }}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+              >
+                {[
+                  { name: "name", label: "Your Name", type: "text", icon: User, placeholder: "Jane Smith" },
+                  { name: "email", label: "Email Address", type: "email", icon: Mail, placeholder: "jane@company.com" },
+                ].map((field) => (
+                  <div key={field.name}>
+                    <label style={{
+                      display: "block",
+                      fontSize: "0.7rem",
+                      fontWeight: 700,
+                      color: "var(--color-text-dark)",
+                      marginBottom: "8px",
+                      letterSpacing: "0.1em",
+                      textTransform: "uppercase",
+                      fontFamily: "var(--font-stack-heading)",
+                    }}>
+                      {field.label}
+                    </label>
+                    <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+                      <field.icon
+                        size={15}
+                        style={{
+                          position: "absolute",
+                          left: "13px",
+                          color: "var(--color-text-dark)",
+                          opacity: 0.6,
+                          pointerEvents: "none",
+                        }}
+                      />
+                      <input
+                        type={field.type}
+                        name={field.name}
+                        required
+                        value={formData[field.name as keyof typeof formData]}
+                        onChange={handleChange}
+                        placeholder={field.placeholder}
+                        style={{
+                          width: "100%",
+                          background: "var(--color-background-light)",
+                          border: "3px solid var(--color-text-dark)",
+                          borderRadius: 0,
+                          padding: "13px 16px 13px 40px",
+                          color: "var(--color-text-dark)",
+                          fontSize: "0.9rem",
+                          outline: "none",
+                          transition: "box-shadow 0.2s",
+                          fontFamily: "var(--font-stack-heading)",
+                          boxShadow: "4px 4px 0 var(--color-surface-dark)",
+                        }}
+                        onFocus={(e) => {
+                          e.currentTarget.style.boxShadow = "6px 6px 0 var(--color-text-dark)";
+                        }}
+                        onBlur={(e) => {
+                          e.currentTarget.style.boxShadow = "4px 4px 0 var(--color-surface-dark)";
+                        }}
+                      />
+                    </div>
+                  </div>
+                ))}
+
+                <div>
+                  <label style={{
+                    display: "block",
+                    fontSize: "0.7rem",
+                    fontWeight: 700,
+                    color: "var(--color-text-dark)",
+                    marginBottom: "8px",
+                    letterSpacing: "0.1em",
+                    textTransform: "uppercase",
+                    fontFamily: "var(--font-stack-heading)",
+                  }}>
+                    Message
+                  </label>
+                  <div style={{ position: "relative" }}>
+                    <MessageSquare
+                      size={15}
+                      style={{
+                        position: "absolute",
+                        left: "13px",
+                        top: "15px",
+                        color: "var(--color-text-dark)",
+                        opacity: 0.6,
+                        pointerEvents: "none",
+                      }}
+                    />
+                    <textarea
+                      name="message"
+                      required
+                      rows={5}
+                      value={formData.message}
+                      onChange={handleChange}
+                      placeholder="Tell us about your project, goals, and timeline..."
+                      style={{
+                        width: "100%",
+                        background: "var(--color-background-light)",
+                        border: "3px solid var(--color-text-dark)",
+                        borderRadius: 0,
+                        padding: "13px 16px 13px 40px",
+                        color: "var(--color-text-dark)",
+                        fontSize: "0.9rem",
+                        outline: "none",
+                        resize: "none",
+                        transition: "box-shadow 0.2s",
+                        fontFamily: "inherit",
+                        boxShadow: "4px 4px 0 var(--color-surface-dark)",
+                      }}
+                      onFocus={(e) => {
+                        e.currentTarget.style.boxShadow = "6px 6px 0 var(--color-text-dark)";
+                      }}
+                      onBlur={(e) => {
+                        e.currentTarget.style.boxShadow = "4px 4px 0 var(--color-surface-dark)";
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <motion.button
+                  type="submit"
+                  disabled={status !== "idle"}
+                  whileHover={{ x: status === "idle" ? -2 : 0, y: status === "idle" ? -2 : 0 }}
+                  whileTap={{ x: 0, y: 0 }}
+                  style={{
+                    width: "100%",
+                    padding: "16px 24px",
+                    background: "var(--color-text-dark)",
+                    border: "3px solid var(--color-text-dark)",
+                    borderRadius: 0,
+                    color: "var(--color-background-light)",
+                    fontSize: "0.8rem",
+                    fontWeight: 700,
+                    letterSpacing: "0.12em",
+                    textTransform: "uppercase",
+                    cursor: status !== "idle" ? "not-allowed" : "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: "10px",
+                    opacity: status !== "idle" ? 0.6 : 1,
+                    boxShadow: "6px 6px 0 var(--color-surface-dark)",
+                    transition: "box-shadow 0.2s, transform 0.2s, opacity 0.2s",
+                    marginTop: "4px",
+                    fontFamily: "var(--font-stack-heading)",
+                  }}
+                  onMouseEnter={(e) => {
+                    if (status === "idle") e.currentTarget.style.boxShadow = "8px 8px 0 var(--color-surface-dark)";
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.boxShadow = "6px 6px 0 var(--color-surface-dark)";
+                  }}
+                >
+                  {status === "idle" && (
+                    <>
+                      <Send size={15} />
+                      Send Message
+                    </>
+                  )}
+                  {status === "submitting" && (
+                    <div style={{
+                      width: "20px",
+                      height: "20px",
+                      border: "2px solid rgba(255,255,255,0.3)",
+                      borderTopColor: "var(--color-background-light)",
+                      borderRadius: "50%",
+                      animation: "spin 0.7s linear infinite",
+                    }} />
+                  )}
+                </motion.button>
+
+                <p style={{
+                  textAlign: "center",
+                  fontSize: "0.75rem",
+                  color: "var(--color-text-dark)",
+                  opacity: 0.6,
+                  marginTop: "4px",
+                  fontFamily: "var(--font-stack-heading)",
+                  letterSpacing: "0.05em",
+                }}>
+                  We respond within 24 hours. No spam, ever.
+                </p>
+              </motion.form>
             )}
-          </div>
+          </AnimatePresence>
         </motion.div>
       </div>
 
       <style>{`
-        .contact-loader {
-          position: absolute;
-          inset: 0;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-          gap: 16px;
-          pointer-events: none;
-        }
-        .contact-loader__ring {
-          width: 40px;
-          height: 40px;
-          border-radius: 50%;
-          border: 2px solid rgba(164,108,252,0.1);
-          border-top-color: #a46cfc;
-          animation: loaderSpin 0.8s linear infinite;
-          box-shadow: 0 0 12px rgba(164,108,252,0.15);
-        }
-        .contact-loader__text {
-          font-family: var(--font-stack-heading);
-          font-size: 0.5rem;
-          letter-spacing: 0.25em;
-          text-transform: uppercase;
-          color: rgba(164,108,252,0.4);
-        }
-        @keyframes loaderSpin { to { transform: rotate(360deg); } }
-        @media (max-width: 480px) {
-          .contact-tab-switcher button {
-            padding: 12px 12px !important;
-            font-size: 0.7rem !important;
-            letter-spacing: 0.05em !important;
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @media (max-width: 768px) {
+          .contact-grid {
+            grid-template-columns: 1fr !important;
           }
-          .contact-card {
-            border-width: 2px !important;
-            box-shadow: 4px 4px 0 var(--color-surface-dark) !important;
-            border-radius: 12px !important;
+          .contact-phone-box {
+            aspect-ratio: 4 / 3 !important;
+            max-height: 320px;
           }
+        }
+        .contact-grid input::placeholder,
+        .contact-grid textarea::placeholder {
+          color: var(--color-text-dark);
+          opacity: 0.5;
         }
       `}</style>
     </section>

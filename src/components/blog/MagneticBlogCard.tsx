@@ -65,13 +65,12 @@ export function MagneticBlogCard({ post, index, onClick }: MagneticBlogCardProps
           transition: tilt.x === 0 && tilt.y === 0
             ? "transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease"
             : "transform 0.08s ease-out",
-          border: "2px solid #1a1a2e",
-          borderRadius: 16,
+          border: "2px solid var(--color-text-dark)",
           boxShadow:
             tilt.x !== 0 || tilt.y !== 0
               ? "var(--shadow-geometric-hover)"
               : "var(--shadow-geometric)",
-          background: "#ffffff",
+          background: "var(--color-background-light)",
           position: "relative",
           overflow: "hidden",
           willChange: "transform",
@@ -127,7 +126,6 @@ export function MagneticBlogCard({ post, index, onClick }: MagneticBlogCardProps
               className="inline-block px-3 py-1 text-[10px] uppercase tracking-[0.2em]"
               style={{
                 fontFamily: "var(--font-stack-heading)",
-                borderRadius: 8,
                 background: "rgba(0,0,0,0.65)",
                 backdropFilter: "blur(8px)",
                 border: "1px solid rgba(255,255,255,0.2)",
@@ -141,8 +139,8 @@ export function MagneticBlogCard({ post, index, onClick }: MagneticBlogCardProps
 
         <div className="p-5 sm:p-6" style={{ position: "relative", zIndex: 3 }}>
           <div
-            className="flex items-center gap-3 mb-4 text-[11px] tracking-wider uppercase"
-            style={{ color: "rgba(26,26,46,0.55)", fontFamily: "var(--font-stack-heading)" }}
+            className="flex items-center gap-3 mb-4 text-[11px] tracking-wider uppercase opacity-65"
+            style={{ fontFamily: "var(--font-stack-heading)" }}
           >
             <span>{post.date}</span>
             <span className="w-1 h-1 rounded-full bg-current" />
@@ -152,7 +150,7 @@ export function MagneticBlogCard({ post, index, onClick }: MagneticBlogCardProps
           <h3
             className="leading-tight mb-3 transition-colors duration-300 group-hover:text-[var(--color-secondary)]"
             style={{
-              color: "#1a1a2e",
+              color: "var(--color-text-dark)",
               fontFamily: "var(--font-stack-heading)",
               fontSize: "1.35rem",
               lineHeight: 1.15,
@@ -162,23 +160,31 @@ export function MagneticBlogCard({ post, index, onClick }: MagneticBlogCardProps
           </h3>
 
           <p
-            className="text-sm leading-relaxed mb-5 line-clamp-2"
-            style={{ fontFamily: "var(--font-stack-body)", color: "rgba(26,26,46,0.72)" }}
+            className="text-sm leading-relaxed opacity-80 mb-5 line-clamp-2"
+            style={{ fontFamily: "var(--font-stack-body)" }}
           >
             {post.excerpt}
           </p>
 
           <div
             className="flex items-center justify-between pt-4"
-            style={{ borderTop: "1px solid rgba(26,26,46,0.12)" }}
+            style={{ borderTop: "1px solid rgba(232,226,255,0.12)" }}
           >
             <span
-              className="text-[11px] tracking-wider uppercase"
-              style={{ fontFamily: "var(--font-stack-heading)", color: "rgba(26,26,46,0.6)" }}
+              className="text-[11px] tracking-wider uppercase opacity-65"
+              style={{ fontFamily: "var(--font-stack-heading)" }}
             >
               {post.author}
             </span>
-{/* Button removed per feedback */}
+            <div
+              className="w-8 h-8 flex items-center justify-center transition-all duration-300 group-hover:bg-[var(--color-primary)] group-hover:text-white"
+              style={{
+                border: "1px solid var(--color-text-dark)",
+                color: "var(--color-text-dark)",
+              }}
+            >
+              <ArrowUpRight size={14} />
+            </div>
           </div>
         </div>
       </div>

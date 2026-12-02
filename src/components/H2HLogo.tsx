@@ -1,8 +1,8 @@
 import React from "react";
 
-// Bundled with the site: the ImageKit copies of these logos were deleted and 404.
-import LOGO_WHITE from "../assets/h2h-logo-on-dark.svg";
-import LOGO_BLACK from "../assets/h2h-logo-on-light.svg";
+// Bundled with the site (made from the H2H LinkedIn profile logo); the old ImageKit logo files were deleted.
+import LOGO_WHITE from "../assets/h2h-logo-on-dark.png";
+import LOGO_BLACK from "../assets/h2h-logo-on-light.png";
 
 interface H2HLogoProps {
   height?: number;

@@ -1,7 +1,8 @@
 import React from "react";
 
-const LOGO_WHITE = "https://ik.imagekit.io/qcvroy8xpd/h2h%20logo%20WHITE%20.png?tr=f-auto,q-80";
-const LOGO_BLACK = "https://ik.imagekit.io/qcvroy8xpd/h2h%20logo%20black%20text.png?tr=f-auto,q-80";
+// Bundled with the site: the ImageKit copies of these logos were deleted and 404.
+import LOGO_WHITE from "../assets/h2h-logo-on-dark.svg";
+import LOGO_BLACK from "../assets/h2h-logo-on-light.svg";
 
 interface H2HLogoProps {
   height?: number;

@@ -33,7 +33,6 @@ const ACCENTS = ['#a46cfc', '#7c3aed', '#c084fc', '#9333ea'] as const
 
 // Face images — preload immediately so textures are ready when physics starts.
 const FACE_URLS = [
-  'https://ik.imagekit.io/qcvroy8xpd/Ellipse%206.png?updatedAt=1769949025784&tr=f-auto,q-80',
   'https://ik.imagekit.io/qcvroy8xpd/Ellipse%205.png?updatedAt=1769949025733&tr=f-auto,q-80',
   'https://ik.imagekit.io/qcvroy8xpd/Ellipse%202.png?updatedAt=1769949025746&tr=f-auto,q-80',
   'https://ik.imagekit.io/qcvroy8xpd/Ellipse%203.png?updatedAt=1769949025608&tr=f-auto,q-80',
